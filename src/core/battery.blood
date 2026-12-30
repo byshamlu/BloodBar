@@ -1,0 +1,21 @@
+namespace bloodbar.battery
+
+@derive(Copy, Eq, Show)
+pub enum Power { Battery, Charging, PluggedIn }
+
+@derive(Copy, Eq, Show)
+pub struct Battery {
+    /// 0 to 1.
+    pub charge: f64
+    /// Capacity left compared with a new battery, 0 to 1. Not every Mac reports it.
+    pub health: Option<f64>
+    pub power: Power
+}
+
+pub fn Power.label(p: Power) -> bloodbar.i18n.Text {
+    match p {
+        .Battery => .OnBattery
+        .Charging => .Charging
+        .PluggedIn => .PluggedIn
+    }
+}

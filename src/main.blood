@@ -1,0 +1,138 @@
+namespace bloodbar
+
+
+@derive(Copy, Eq) enum Win { Panel }
+
+const SAMPLE_MS: i64 = 2000
+/// CPU use needs two readings, so the second one comes early to fill the menu bar soon after launch.
+const FIRST_SAMPLE_MS: i64 = 250
+
+/// 30 frames a second, while the panel is open.
+const FRAME_MS: i64 = 33
+const TOP_APPS: u64 = 3
+
+/// Reads what only the panel shows. Going through every process costs too much to do while closed.
+fn read_panel(mut s: bloodbar.state.State) needs { bloodbar.metrics.Metrics } {
+    s.disk = bloodbar.metrics.disk()
+    s.battery = bloodbar.metrics.battery()
+    s.apps = bloodbar.metrics.top_apps(TOP_APPS)
+    s.reduce_motion = bloodbar.metrics.Metrics.reduce_motion()
+}
+
+fn sample(mut s: bloodbar.state.State, host: bloodbar.mach.Host) needs { bloodbar.mach.Mach, bloodbar.metrics.Metrics, bloodbar.menubar.StatusItem } {
+    s.record(host.cpu(), host.memory())
+    s.record_network(bloodbar.metrics.network())
+    if s.open { read_panel(mut s) }
+    s.fit_network(bloodbar.menubar.StatusItem.visible())
+    bloodbar.menubar.show_readings(s)
+}
+
+fn set_open(mut s: bloodbar.state.State, open: bool) needs { bloodbar.metrics.Metrics, bloodbar.menubar.StatusItem } {
+    if s.open == open { return }
+    s.open = open
+    if open {
+        read_panel(mut s)
+        s.origin = bloodbar.menubar.panel_origin(bloodbar.panel.size(s))
+    } else {
+        s.page = .Overview
+    }
+    bloodbar.menubar.StatusItem.set_open(open)
+}
+
+fn set_menu_bar(mut s: bloodbar.state.State, m: bloodbar.state.MenuBar) needs { bloodbar.menubar.StatusItem, bloodbar.prefs.Prefs } {
+    s.menu_bar = m
+    s.network_fits = true
+    bloodbar.prefs.save(m)
+    bloodbar.menubar.show_readings(s)
+}
+
+/// Handles waiting menu bar events. Returns true when the user chose to quit.
+fn handle_clicks(mut s: bloodbar.state.State) -> bool needs { bloodbar.metrics.Metrics, bloodbar.menubar.StatusItem } {
+    while bloodbar.menubar.next_event() is .Some(event) {
+        match event {
+            .Toggle => set_open(mut s, !s.open)
+            .Dismiss => set_open(mut s, false)
+            .Settings => { set_open(mut s, true); s.page = .Settings }
+            .Quit => return true
+        }
+    }
+    false
+}
+
+fn update(mut s: bloodbar.state.State, host: bloodbar.mach.Host, msg: bloodbar.state.Msg, mut cmds: ui.Cmds<bloodbar.state.Msg>)
+    needs { bloodbar.mach.Mach, bloodbar.metrics.Metrics, bloodbar.menubar.StatusItem, bloodbar.prefs.Prefs } {
+    match msg {
+        .Sample => sample(mut s, host)
+        .MenuBar => if handle_clicks(mut s) { cmds.quit() }
+        .Show { page } => s.page = page
+        .ToggleCpu => set_menu_bar(mut s, bloodbar.state.MenuBar { cpu: !s.menu_bar.cpu, ..s.menu_bar })
+        .ToggleMemory => set_menu_bar(mut s, bloodbar.state.MenuBar { memory: !s.menu_bar.memory, ..s.menu_bar })
+        .ToggleNetwork => set_menu_bar(mut s, bloodbar.state.MenuBar { network: !s.menu_bar.network, ..s.menu_bar })
+        .SetGlass { glass } => { s.glass = glass; bloodbar.prefs.save_glass(glass) }
+        .Frame => {
+            let memory = if s.memory is .Some(u) { u.fraction().to_f32() } else { 0.0 }
+            s.flow.step(FRAME_MS.to_f32() / 1000.0, (s.cpu ?? 0.0).to_f32(), memory)
+        }
+        .Poke { x } => s.flow.poke(x)
+        .Close => set_open(mut s, false)
+        .Quit => cmds.quit()
+    }
+}
+
+/// Exit codes: 1 if the machine can't be read, 2 if the menu bar item or the panel can't open.
+pub fn main() -> u8 {
+    provide { ui.WindowHost, bloodbar.mach.Mach, bloodbar.metrics.Metrics, bloodbar.locale.Locale, bloodbar.menubar.StatusItem, bloodbar.prefs.Prefs } {
+        let .Some(host) = bloodbar.mach.Host.open() else { return 1 }
+        let s = bloodbar.state.State {
+            lang: bloodbar.locale.language()
+            format: bloodbar.locale.number_format()
+            menu_bar: bloodbar.prefs.load()
+            glass: bloodbar.prefs.load_glass()
+        }
+        let .Some(clicks) = bloodbar.menubar.open(s.lang) else { return 2 }
+        sample(mut s, host)
+
+        let r = ui.app.Runner.open<Win, bloodbar.state.Msg>()
+        defer r.close()
+        r.set_quit_policy(.Explicit)
+        // The window that already has its glass, and which one.
+        let glass_window: u64 = 0
+        let window_glass = s.glass
+        while r.next(
+            mut s,
+            { s, mut sh =>
+                // Kept only while open: a hidden window holds about 40 MB of graphics memory.
+                if s.open {
+                    sh.window_with(.Panel, "BloodBar", ui.app.WindowSpec {
+                        kind: .FloatingPanel { size: bloodbar.panel.size(s), origin: s.origin }
+                        theme: bloodbar.theme.Palette.of(s.glass).kit
+                        motion: if s.reduce_motion { .Reduced } else { .Full }
+                    })
+                    sh.on_close(.Close)
+                    sh.fd(clicks, .MenuBar)
+                    if s.page is .Overview && !s.reduce_motion { sh.every("frame", std.time.millis(FRAME_MS), .Frame) }
+                }
+                sh.every("sample", std.time.millis(if s.cpu_history.is_empty() { FIRST_SAMPLE_MS } else { SAMPLE_MS }), .Sample)
+            },
+            { _w, s, mut v => bloodbar.panel.draw(s, mut v) },
+            { mut s, move msg, mut cmds => update(mut s, host, msg, mut cmds) },
+        ) {
+            if r.has_open_error(.Panel) { return 2 }
+            let window = r.window_handle(.Panel)
+            if window != 0 && (window != glass_window || s.glass != window_glass) {
+                let knobs = bloodbar.theme.glass(s.glass)
+                let _ = r.with_window(.Panel) { mut w => let _ = w.set_glass(knobs) }
+            }
+            glass_window = window
+            window_glass = s.glass
+            // Without a window `ui` polls watched descriptors every 4 ms, which costs 3% CPU. The
+            // click itself already ends the wait, so the closed state reads the events here.
+            if !s.open {
+                if handle_clicks(mut s) { return 0 }
+                // Come back at once after opening the window, to put the glass behind it.
+                if s.open { r.wake_now() }
+            }
+        }
+        0
+    }
+}

@@ -1,0 +1,21 @@
+namespace bloodbar.apps
+
+/// An app with its helper processes and the memory they use together.
+@derive(Eq, Show)
+pub struct App {
+    pub name: str
+    pub bytes: u64
+}
+
+/// Reads `name<tab>bytes` lines and skips malformed ones.
+pub fn parse(text: str) -> Vec<App> {
+    let apps: Vec<App> = []
+    for line in text.lines() {
+        let parts = line.split("\t")
+        if parts.len() != 2 { continue }
+        let bytes = std.num.parse_u64(parts[1]) ?? 0
+        if bytes == 0 { continue }
+        apps.push(App { name: parts[0].clone(), bytes })
+    }
+    apps
+}

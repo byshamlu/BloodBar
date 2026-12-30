@@ -1,0 +1,93 @@
+/// Mach and sysctl calls behind the CPU and memory readings.
+namespace bloodbar.mach
+
+/// `struct host_cpu_load_info`: ticks since boot in `CPU_STATE_*` order.
+@repr(C) @derive(Copy)
+pub struct CpuLoad {
+    pub user: u32 = 0
+    pub system: u32 = 0
+    pub idle: u32 = 0
+    pub nice: u32 = 0
+}
+
+/// `struct vm_statistics64` up to rev1. The kernel fills only as many words as the caller's count
+/// asks for, so later revisions of the struct don't change this layout.
+@repr(C) @derive(Copy)
+pub struct VmStats {
+    pub free_count: u32 = 0
+    pub active_count: u32 = 0
+    pub inactive_count: u32 = 0
+    pub wire_count: u32 = 0
+    pub zero_fill_count: u64 = 0
+    pub reactivations: u64 = 0
+    pub pageins: u64 = 0
+    pub pageouts: u64 = 0
+    pub faults: u64 = 0
+    pub cow_faults: u64 = 0
+    pub lookups: u64 = 0
+    pub hits: u64 = 0
+    pub purges: u64 = 0
+    pub purgeable_count: u32 = 0
+    pub speculative_count: u32 = 0
+    pub decompressions: u64 = 0
+    pub compressions: u64 = 0
+    pub swapins: u64 = 0
+    pub swapouts: u64 = 0
+    pub compressor_page_count: u32 = 0
+    pub throttled_count: u32 = 0
+    pub external_page_count: u32 = 0
+    pub internal_page_count: u32 = 0
+    pub total_uncompressed_pages_in_compressor: u64 = 0
+}
+
+const HOST_CPU_LOAD_INFO: i32 = 3
+const HOST_VM_INFO64: i32 = 4
+const CPU_LOAD_WORDS: u32 = 4
+const VM_STATS_WORDS: u32 = 38
+
+pub extern service Mach {
+    fn host_self() -> u32 = "mach_host_self"
+    fn cpu_load(host: u32, flavor: i32, mut out: CpuLoad, mut words: u32) -> i32 = "host_statistics"
+    fn vm_stats(host: u32, flavor: i32, mut out: VmStats, mut words: u32) -> i32 = "host_statistics64"
+    fn page_size(host: u32, mut out: u64) -> i32 = "host_page_size"
+    fn sysctl_u64(name: std.ffi.CStr, mut out: u64, mut len: std.ffi.CSize, new: Option<std.ffi.Ptr<u8>>, new_len: std.ffi.CSize) -> i32 = "sysctlbyname"
+}
+
+/// Machine facts that don't change while the app runs. Every `mach_host_self` call adds a port
+/// reference, so take one `Host` at startup and keep it.
+@derive(Copy)
+pub struct Host {
+    port: u32
+    page_size: u64
+    memory_total: u64
+}
+
+pub fn Host.open() -> Option<Host> needs { Mach } {
+    let port = Mach.host_self()
+    let page_size: u64 = 0
+    if Mach.page_size(port, mut page_size) != 0 { return .None }
+    let memory_total: u64 = 0
+    let len = std.ffi.CSize.from_u64(8)
+    if Mach.sysctl_u64(c"hw.memsize", mut memory_total, mut len, .None, std.ffi.CSize.from_u64(0)) != 0 { return .None }
+    .Some(Host { port, page_size, memory_total })
+}
+
+pub fn Host.cpu(h: Host) -> Option<bloodbar.cpu.Ticks> needs { Mach } {
+    let raw = CpuLoad {}
+    let words = CPU_LOAD_WORDS
+    if Mach.cpu_load(h.port, HOST_CPU_LOAD_INFO, mut raw, mut words) != 0 { return .None }
+    .Some(bloodbar.cpu.Ticks { user: raw.user, system: raw.system, idle: raw.idle, nice: raw.nice })
+}
+
+pub fn Host.memory(h: Host) -> Option<bloodbar.memory.Usage> needs { Mach } {
+    let raw = VmStats {}
+    let words = VM_STATS_WORDS
+    if Mach.vm_stats(h.port, HOST_VM_INFO64, mut raw, mut words) != 0 { return .None }
+    let pages = bloodbar.memory.Pages {
+        internal: raw.internal_page_count.to_u64()
+        purgeable: raw.purgeable_count.to_u64()
+        wired: raw.wire_count.to_u64()
+        compressed: raw.compressor_page_count.to_u64()
+    }
+    .Some(pages.usage(h.page_size, h.memory_total))
+}

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BloodBar panel prototype</title>
+<style>
+:root{--g1:255,250,250;--g2:255,234,236;--glass:rgba(255,255,255,.26);--rim:rgba(255,255,255,.75);--ink:#2a0508;--soft:#5c1822;--blood:#c20e1b;--line:rgba(90,8,18,.18);--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;font:13px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);background:#b98088;display:grid;place-items:center;padding:40px 16px 96px;overflow-x:hidden}
+#wall{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.night{--ink:#fff1f2;--soft:#f6c3c8;--line:rgba(255,210,214,.28)}
+.panel{color:var(--ink);position:relative;border-radius:24px;width:360px;max-width:100%;background:linear-gradient(160deg,rgba(var(--g1),var(--a1)),rgba(var(--g2),var(--a2)));-webkit-backdrop-filter:blur(var(--blur)) saturate(1.5);backdrop-filter:blur(var(--blur)) saturate(1.5);border:1px solid rgba(255,255,255,.65);box-shadow:0 24px 60px rgba(50,0,8,.35),inset 0 1px 0 rgba(255,255,255,.8)}
+.corner{position:absolute;width:26px;height:26px;border:solid var(--blood);border-width:0;pointer-events:none}
+.tl{border-top-left-radius:26px;left:-2px;top:-2px;border-left-width:2px;border-top-width:2px}.tr{border-top-right-radius:26px;right:-2px;top:-2px;border-right-width:2px;border-top-width:2px}
+.bl{border-bottom-left-radius:26px;left:-2px;bottom:-2px;border-left-width:2px;border-bottom-width:2px}.br{border-bottom-right-radius:26px;right:-2px;bottom:-2px;border-right-width:2px;border-bottom-width:2px}
+.head{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 20px;border-bottom:1px solid var(--line)}
+.head h1{font-size:14px;font-weight:600;flex:1}
+.state{font:500 11px/1 var(--mono);padding:6px 10px;border-radius:99px;background:rgba(255,240,241,.6);color:#970a15}
+.state.high{background:#3d0208;color:#ffd9dc}
+.icon{border-radius:50%;width:28px;height:28px;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer}
+.icon:hover{background:rgba(194,14,27,.12)}
+.icon svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.body{padding:18px 20px 16px}
+.pair{display:flex;justify-content:space-between}
+.pair>div:last-child{text-align:right}
+.label{font:12px/1 var(--mono);color:var(--soft)}
+.big{font-size:44px;line-height:1.1;font-weight:500;letter-spacing:-.035em;font-variant-numeric:tabular-nums;margin-top:4px}
+#blood{display:block;width:100%;height:150px;margin-top:8px;touch-action:none}
+.scale{display:flex;justify-content:space-between;font:11px/1 var(--mono);color:var(--soft);margin-top:7px}
+.rows{border-top:1px solid var(--line);margin-top:16px;padding-top:14px;display:grid;gap:13px}
+.row{display:flex;justify-content:space-between;align-items:baseline}
+.row b{font-weight:600;font-variant-numeric:tabular-nums}
+.row b+b{margin-left:14px}
+.tube{border-radius:99px;overflow:hidden;height:8px;margin-top:7px;background:repeating-linear-gradient(90deg,var(--line) 0 3px,transparent 3px 7px)}
+.tube i{display:block;height:100%;border-radius:99px;background:linear-gradient(#ee4a52,#c20e1b 40%,#7a0611)}
+.apps{border-top:1px solid var(--line);margin-top:15px;padding-top:14px}
+.apps ul{list-style:none;padding:0;margin-top:9px;display:grid;gap:6px}
+.apps li{display:flex;justify-content:space-between}
+.apps li span:last-child{font:12px/1.4 var(--mono);color:var(--soft)}
+.foot{display:flex;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--line)}
+.btn{border-radius:99px;font:500 12.5px/1 inherit;font-family:inherit;color:#2a0508;background:rgba(255,245,246,.62);border:1px solid rgba(90,8,18,.22);padding:8px 16px;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.75)}
+.black{--g1:20,9,11;--g2:8,3,4;--glass:rgba(255,255,255,.07);--rim:rgba(255,220,222,.32);border-color:rgba(255,220,222,.22);box-shadow:0 24px 60px rgba(20,0,4,.5),inset 0 1px 0 rgba(255,220,222,.2)}
+.black .corner{border-color:#ee2a38}
+.black .state{background:rgba(238,42,56,.2);color:#ffb3b8}
+.black .state.high{background:#d3111f;color:#fff}
+.black .btn{color:var(--ink);background:rgba(255,235,236,.12);border-color:rgba(255,220,222,.25)}
+.black .btn:hover{background:rgba(255,235,236,.2)}
+.black .icon:hover{background:rgba(255,235,236,.14)}
+.black :focus-visible{outline-color:#ff8088}
+:focus-visible{outline:2px solid #7a0611;outline-offset:2px}
+.demo{border-radius:99px;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:#2a0508;color:#ffe9ea;padding:9px 20px;font-size:12.5px;white-space:nowrap}
+.demo[hidden]{display:none}
+.demo label{display:flex;gap:8px;align-items:center}
+.demo input{accent-color:#ee4a52;width:80px}
+.demo select{font:inherit;color:inherit;background:#4d0c14;border:0;border-radius:99px;padding:4px 10px}
+</style>
+</head>
+<body>
+<canvas id="wall" aria-hidden="true"></canvas>
+<main class="panel">
+  <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+  <header class="head">
+    <h1>BloodBar</h1>
+    <span class="state" id="state">Normal</span>
+    <button class="icon" aria-label="Close"><svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9m0-9l-9 9"/></svg></button>
+  </header>
+  <div class="body">
+    <div class="pair">
+      <div><div class="label">CPU</div><div class="big" id="cpu">34%</div></div>
+      <div><div class="label">Memory</div><div class="big">64%</div></div>
+    </div>
+    <canvas id="blood" role="img" aria-label="CPU history and memory use"></canvas>
+    <div class="scale"><span>0</span><span>4</span><span>8</span><span>12</span><span>16 GB</span></div>
+    <div class="rows">
+      <div><div class="row"><span class="label">Disk</span><b>159/245 GB</b></div><div class="tube"><i style="width:65%"></i></div></div>
+      <div class="row"><span class="label">Network</span><span><b>↓ 4.2 MB/s</b><b>↑ 820 KB/s</b></span></div>
+      <div class="row"><span class="label">Battery</span><span><b>87%</b><b>Charging</b></span></div>
+    </div>
+    <div class="apps"><div class="label">Top apps by memory</div>
+      <ul><li><span>Zen</span><span>1.9 GB</span></li><li><span>Safari</span><span>1.4 GB</span></li><li><span>Xcode</span><span>1.2 GB</span></li></ul></div>
+  </div>
+  <footer class="foot"><button class="btn">Settings</button><button class="btn">Quit</button></footer>
+</main>
+<div class="demo"><label>CPU load <input id="load" type="range" min="2" max="98" value="34"></label>
+<label>Glass <select id="glass"><option value="rose">Rose</option><option value="black">Black</option></select></label>
+<label>Clarity <input id="clear" type="range" min="0" max="100" value="80"></label>
+<label>Wallpaper <select id="paper"><option value="red">Red</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
+<script>
+const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Wallpaper: motion-blurred streaks, only here to show what the glass does.
+const papers={red:['#5a0610','#a01020','#d8323e','#f0a4a4','#fbe3df','#2a0408'],light:['#f6e9e6','#e9c8c8','#ffffff','#d99aa0','#f3dcd6','#c8d3dc'],dark:['#120206','#2a050b','#4a0811','#0a0a10','#6e0d18','#1d2230']};
+function wall(){const c=$('wall'),w=c.width=innerWidth,h=c.height=innerHeight,g=c.getContext('2d'),p=papers[$('paper').value];
+  let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  g.fillStyle=p[0];g.fillRect(0,0,w,h);g.translate(w/2,h/2);g.rotate(.72);const d=Math.hypot(w,h);
+  for(let i=0;i<900;i++){const x=(r()-.5)*d,y=(r()-.5)*d,l=80+r()*420,t=1+r()*r()*34;const q=g.createLinearGradient(x,0,x+l,0),k=p[Math.floor((r()*.5+(y/d+.5)*.6)*p.length)%p.length];
+    q.addColorStop(0,k+'00');q.addColorStop(.5,k+'b0');q.addColorStop(1,k+'00');g.fillStyle=q;g.fillRect(x,y,l,t)}}
+// 0 is the glass of the first prototype.
+function clear(){const k=$('clear').value/100,el=document.querySelector('.panel'),p=el.style,black=$('glass').value==='black';
+  el.classList.toggle('black',black);el.classList.toggle('night',black||($('paper').value==='dark'&&k>.3));
+  // Black glass stays denser, so its light text also reads on a light wallpaper.
+  p.setProperty('--a1',black?.92-.34*k:.78-.63*k);p.setProperty('--a2',black?.94-.3*k:.66-.58*k);p.setProperty('--blur',26-16*k+'px')}
+$('glass').onchange=()=>{clear();if(still)draw(0)};$('clear').oninput=clear;clear();$('paper').onchange=()=>{wall();clear()};addEventListener('keydown',e=>{if(e.key==='h'&&!e.metaKey){const d=document.querySelector('.demo');d.hidden=!d.hidden}});addEventListener('resize',()=>{wall();fit()});wall();
+
+// The vessel (CPU history), the gap the drops fall through, and the memory tube.
+const cv=$('blood'),g=cv.getContext('2d'),VH=92,TY=132,TH=16,MEM=.64,N=61;let W=320;
+function fit(){const k=devicePixelRatio||1;W=cv.clientWidth;cv.width=W*k;cv.height=150*k;g.setTransform(k,0,0,k,0,0)}fit();
+let load=.34,shown=.34,hist=Array.from({length:N+1},(_,i)=>.34+.09*Math.sin(i*.33)+.04*Math.sin(i*.8)),roll=0,drift=0;
+const M=81,rip=new Float32Array(M),vel=new Float32Array(M);
+let drops=[],bits=[],wait=.6,tubeHit=0;
+$('load').oninput=e=>load=e.target.value/100;
+cv.onpointermove=e=>{const b=cv.getBoundingClientRect(),y=e.clientY-b.top;if(y<VH)vel[clamp(Math.round((e.clientX-b.left)/W*(M-1)),1,M-2)]+=clamp(e.movementY*8,-40,40)+12};
+const surf=(x,t)=>{const p=x/W*(N-1)+roll,i=Math.floor(p),f=p-i,s=f*f*(3-2*f),v=hist[i]*(1-s)+(hist[i+1]??hist[i])*s,m=x/W*(M-1),j=Math.min(M-2,Math.floor(m));
+  return clamp(VH-3-v*(VH-8)+rip[j]*(1-m+j)+rip[j+1]*(m-j)+1.1*Math.sin(x*.05+t*1.6),3,VH-3)};
+function mix(a,b,k){return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k))+')'}
+function step(dt){
+  shown+=(load-shown)*Math.min(1,dt*3);roll+=dt/1.2;
+  if(roll>=1){roll-=1;hist.shift();drift=drift*.72+(Math.random()-.5)*(.05+load*.14);hist.push(clamp(hist[N-1]+(load+drift-hist[N-1])*.55,.02,1));
+    const v=hist[N];$('cpu').textContent=Math.round(v*100)+'%';const hi=load>=.8;$('state').textContent=hi?'CPU high':'Normal';$('state').classList.toggle('high',hi)}
+  for(let i=1;i<M-1;i++)vel[i]+=((rip[i-1]+rip[i+1]-2*rip[i])*260-rip[i]*26-vel[i]*2.6)*dt;
+  for(let i=1;i<M-1;i++)rip[i]+=vel[i]*dt;
+  wait-=dt;if(wait<=0){wait=(.25+2.4*(1-shown)**2)*(.6+Math.random()*.8);const x=26+Math.random()*(W*MEM-40);if(!drops.some(d=>!d.free&&Math.abs(d.x-x)<14))drops.push({x,r:3+Math.random()*1.7,len:0,y:VH,v:0,free:false})}
+  for(const d of drops){if(!d.free){d.len+=dt*(5+d.len*1.7);if(d.len>15+d.r*2){d.free=true;d.y=VH+d.len}}
+    else{d.v+=620*dt;d.y+=d.v*dt;if(d.y>TY+2){d.dead=true;tubeHit=1;for(let i=0;i<5;i++)bits.push({x:d.x,y:TY,vx:(Math.random()-.5)*70,vy:-30-Math.random()*55,r:.6+Math.random()*.9})}}}
+  drops=drops.filter(d=>!d.dead);for(const b of bits){b.vy+=420*dt;b.x+=b.vx*dt;b.y+=b.vy*dt}bits=bits.filter(b=>b.y<TY+2);tubeHit*=Math.exp(-dt*4)}
+function draw(t){
+  g.clearRect(0,0,W,150);const k=clamp((shown-.6)/.35,0,1),night=$('glass').value==='black',hot=mix([236,22,38],night?[205,10,26]:[176,8,22],k),deep=mix([138,4,18],night?[104,3,14]:[60,2,10],k);
+  g.save();g.beginPath();g.roundRect(0,0,W,VH,14);g.clip();
+  const css=getComputedStyle(cv);g.fillStyle=css.getPropertyValue('--glass');g.fillRect(0,0,W,VH);
+  g.fillStyle=night?'rgba(255,210,214,.13)':'rgba(90,8,18,.13)';for(const q of[.25,.5,.75])g.fillRect(0,Math.round(VH*q),W,1);
+  const body=off=>{g.beginPath();g.moveTo(0,VH);for(let x=0;x<=W;x+=2)g.lineTo(x,surf(x,t+off)-off*2);g.lineTo(W,VH);g.closePath()};
+  g.globalAlpha=.32;g.fillStyle=deep;body(2.2);g.fill();g.globalAlpha=1;
+  const top=Math.max(0,VH-(shown+.12)*VH);let q=g.createLinearGradient(0,top,0,VH);q.addColorStop(0,hot);q.addColorStop(1,deep);g.fillStyle=q;body(0);g.fill();
+  g.beginPath();for(let x=0;x<=W;x+=2){const y=surf(x,t)+2;x?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle='rgba(255,190,190,.75)';g.lineWidth=1;g.stroke();
+  g.restore();g.beginPath();g.roundRect(.5,.5,W-1,VH-1,13.5);g.strokeStyle=css.getPropertyValue('--rim');g.lineWidth=1;g.stroke();
+  // The lip the drops hang from.
+  g.fillStyle=deep;g.beginPath();g.roundRect(12,VH-1,W*MEM-12,2.5,1.25);g.fill();
+  for(const d of drops){g.fillStyle=deep;
+    if(!d.free){const y=VH+d.len,w=5+d.r*1.4;g.beginPath();g.moveTo(d.x-w,VH);g.bezierCurveTo(d.x-1.2,VH+1,d.x-.9,y-d.r*2.4,d.x-d.r,y-d.r*.3);g.arc(d.x,y-d.r*.3,d.r,Math.PI,0,true);g.bezierCurveTo(d.x+.9,y-d.r*2.4,d.x+1.2,VH+1,d.x+w,VH);g.fill()}
+    else{const s=1+Math.min(1.6,d.v/160);g.beginPath();g.moveTo(d.x,d.y-d.r*2.2*s);g.quadraticCurveTo(d.x-d.r*.5,d.y-d.r,d.x-d.r,d.y);g.arc(d.x,d.y,d.r,Math.PI,0,true);g.quadraticCurveTo(d.x+d.r*.5,d.y-d.r,d.x,d.y-d.r*2.2*s);g.fill()}
+    g.fillStyle='rgba(255,200,200,.8)';g.beginPath();g.arc(d.x-d.r*.4,(d.free?d.y:VH+d.len-d.r*.3)-d.r*.1,d.r*.17,0,7);g.fill()}
+  g.fillStyle=hot;for(const b of bits){g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill()}
+  // The memory tube, with a rounded meniscus at the blood's edge.
+  g.save();g.beginPath();g.roundRect(0,TY,W,TH,TH/2);g.clip();
+  for(let x=0;x<W;x+=7){g.fillStyle=css.getPropertyValue('--line');g.fillRect(x,TY,3,TH)}
+  g.restore();
+  const e=W*MEM+Math.sin(t*2)*tubeHit*2;q=g.createLinearGradient(0,TY,0,TY+TH);q.addColorStop(0,hot);q.addColorStop(1,deep);g.fillStyle=q;
+  const R=TH/2;g.beginPath();g.moveTo(R,TY);for(let x=R;x<=e-R;x+=3)g.lineTo(x,TY+Math.sin(x*.12+t*7)*tubeHit*1.3);g.arc(e-R,TY+R,R,-Math.PI/2,Math.PI/2);g.arc(R,TY+R,R,Math.PI/2,Math.PI*1.5);g.fill();
+  g.fillStyle='rgba(255,200,200,.55)';g.fillRect(R,TY+3,e-2*R,1.2)}
+let last=performance.now();
+function frame(now){const dt=Math.min(.033,(now-last)/1000);last=now;step(dt);draw(now/1000);requestAnimationFrame(frame)}
+if(still){draw(0);$('load').addEventListener('input',()=>{shown=load;hist=hist.map((_,i)=>clamp(load+.05*Math.sin(i),.02,1));$('cpu').textContent=Math.round(load*100)+'%';const hi=load>=.8;$('state').textContent=hi?'CPU high':'Normal';$('state').classList.toggle('high',hi);draw(0)})}
+else requestAnimationFrame(frame);
+</script>
+</body>
+</html>

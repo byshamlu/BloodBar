@@ -1,0 +1,167 @@
+/// The moving blood in the panel: a surface that ripples under the pointer, and drops that fall
+/// from the CPU vessel into the memory tube. Lengths are in points and times in seconds.
+namespace bloodbar.blood
+
+pub const WIDTH: f32 = 320.0
+pub const VESSEL_H: f32 = 92.0
+/// Top of the memory tube the drops land in.
+pub const TUBE_Y: f32 = 132.0
+pub const TUBE_H: f32 = 16.0
+
+const CELLS: u64 = 81
+const MAX_STEP: f32 = 0.05
+const SAMPLE_S: f32 = 2.0
+
+@derive(Copy, Eq, Show)
+pub struct Drop {
+    pub x: f32
+    pub r: f32
+    /// Lowest point, measured from the vessel's top.
+    pub y: f32 = VESSEL_H
+    pub speed: f32 = 0.0
+    /// False while it still hangs from the vessel.
+    pub free: bool = false
+}
+
+@derive(Copy, Eq, Show)
+pub struct Splash {
+    pub x: f32
+    pub y: f32
+    pub vx: f32
+    pub vy: f32
+    pub r: f32
+}
+
+pub struct Flow {
+    pub time: f32 = 0.0
+    /// CPU use, eased so the color and drip rate don't jump.
+    pub load: f32 = 0.0
+    /// How far the chart has slid toward the next reading, 0 to 1.
+    pub slide: f32 = 1.0
+    /// How strongly the tube still shakes from the last drop, 0 to 1.
+    pub shake: f32 = 0.0
+    pub drops: Vec<Drop> = []
+    pub splashes: Vec<Splash> = []
+    pub ripple: Vec<f32> = Vec.filled(CELLS, 0.0)
+    speed: Vec<f32> = Vec.filled(CELLS, 0.0)
+    next_drop: f32 = 0.5
+    seed: u32 = 7
+}
+
+@overflow(wrap)
+fn scramble(seed: u32) -> u32 { seed * 1664525 + 1013904223 }
+
+/// 0 to 1.
+fn Flow.random(mut f: Flow) -> f32 {
+    f.seed = scramble(f.seed)
+    (f.seed / 65536).to_f32() / 65535.0
+}
+
+/// Pushes the surface down at `x`.
+pub fn Flow.poke(mut f: Flow, x: f32) {
+    let cell = (std.num.clamp(x / WIDTH, 0.0, 1.0) * (CELLS - 1).to_f32()).to_u64()
+    if cell > 0 && cell < CELLS - 1 { f.speed[cell] = std.num.min(f.speed[cell] + 26.0, 60.0) }
+}
+
+/// Moves everything on by `seconds`. `cpu` and `memory` are shares from 0 to 1.
+pub fn Flow.step(mut f: Flow, seconds: f32, cpu: f32, memory: f32) {
+    let dt = std.num.clamp(seconds, 0.0, MAX_STEP)
+    f.time += dt
+    f.load += (cpu - f.load) * std.num.min(1.0, dt * 3.0)
+    f.slide = std.num.min(1.0, f.slide + dt / SAMPLE_S)
+    f.shake = std.num.max(0.0, f.shake - f.shake * 4.0 * dt)
+    f.wave(dt)
+    f.next_drop -= dt
+    if f.next_drop <= 0.0 {
+        let calm = 1.0 - std.num.clamp(f.load, 0.0, 1.0)
+        f.next_drop = (0.25 + 2.4 * calm * calm) * (0.6 + 0.8 * f.random())
+        f.hang(memory)
+    }
+    f.fall(dt)
+}
+
+fn Flow.wave(mut f: Flow, dt: f32) {
+    for i in 1..CELLS - 1 {
+        let pull = (f.ripple[i - 1] + f.ripple[i + 1] - 2.0 * f.ripple[i]) * 260.0
+        f.speed[i] += (pull - f.ripple[i] * 26.0 - f.speed[i] * 2.6) * dt
+    }
+    for i in 1..CELLS - 1 { f.ripple[i] += f.speed[i] * dt }
+}
+
+/// Starts a drop on the vessel's flat floor, above the filled part of the tube, unless one already
+/// hangs there.
+fn Flow.hang(mut f: Flow, memory: f32) {
+    let left = 26.0
+    let room = WIDTH * std.num.clamp(memory, 0.0, 1.0) - left - 14.0
+    if room <= 0.0 { return }
+    let x = left + f.random() * room
+    for d in f.drops { if !d.free && std.f32.abs(d.x - x) < 14.0 { return } }
+    f.drops.push(Drop { x, r: 3.0 + 1.7 * f.random() })
+}
+
+fn Flow.fall(mut f: Flow, dt: f32) {
+    let kept: Vec<Drop> = []
+    for i in 0..f.drops.len() {
+        let d = f.drops[i]
+        if d.free {
+            d.speed += 620.0 * dt
+            d.y += d.speed * dt
+        } else {
+            let hanging = d.y - VESSEL_H
+            d.y += (5.0 + hanging * 1.7) * dt
+            d.free = hanging > 15.0 + 2.0 * d.r
+        }
+        if d.y < TUBE_Y { kept.push(d); continue }
+        f.shake = 1.0
+        for _ in 0..5u64 {
+            f.splashes.push(Splash {
+                x: d.x
+                y: TUBE_Y
+                vx: (f.random() - 0.5) * 70.0
+                vy: -30.0 - 55.0 * f.random()
+                r: 0.6 + 0.9 * f.random()
+            })
+        }
+    }
+    f.drops = move kept
+    let flying: Vec<Splash> = []
+    for i in 0..f.splashes.len() {
+        let p = f.splashes[i]
+        p.vy += 420.0 * dt
+        p.x += p.vx * dt
+        p.y += p.vy * dt
+        if p.y <= TUBE_Y { flying.push(p) }
+    }
+    f.splashes = move flying
+}
+
+/// Reading `i` of the chart's `n` points, the newest last. Times before the first reading are 0.
+fn reading(history: [f64], i: i64) -> f32 {
+    let missing = bloodbar.state.HISTORY_LEN.to_i64() - history.len().to_i64()
+    if i < missing || i - missing >= history.len().to_i64() { return 0.0 }
+    history[(i - missing).to_u64()].to_f32()
+}
+
+/// Blood is too thick for spikes, so each point leans toward its neighbours.
+fn smooth(history: [f64], i: i64) -> f32 {
+    let last = bloodbar.state.HISTORY_LEN.to_i64() - 1
+    let after = std.num.min(i + 1, last)
+    0.25 * reading(history, i - 1) + 0.5 * reading(history, i) + 0.25 * reading(history, after)
+}
+
+/// The blood's height at `x`, as a distance from the vessel's top. The newest reading slides in at
+/// the right edge.
+pub fn Flow.surface(f: Flow, history: [f64], x: f32) -> f32 {
+    let last = (bloodbar.state.HISTORY_LEN - 1).to_f32()
+    let at = std.num.max(0.0, x / WIDTH * last - 1.0 + f.slide)
+    let i = at.to_i64()
+    let part = at - i.to_f32()
+    let ease = part * part * (3.0 - 2.0 * part)
+    let share = smooth(history, i) * (1.0 - ease) + smooth(history, std.num.min(i + 1, last.to_i64())) * ease
+    let cell = std.num.clamp(x / WIDTH, 0.0, 1.0) * (CELLS - 1).to_f32()
+    let c = std.num.min(cell.to_u64(), CELLS - 2)
+    let side = cell - c.to_f32()
+    let ripple = f.ripple[c] * (1.0 - side) + f.ripple[c + 1] * side
+    let sway = 1.1 * std.f32.sin(x * 0.05 + f.time * 1.6)
+    std.num.clamp(VESSEL_H - 4.0 - share * (VESSEL_H - 9.0) + ripple + sway, 3.0, VESSEL_H - 2.0)
+}

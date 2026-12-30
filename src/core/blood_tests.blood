@@ -1,0 +1,56 @@
+namespace bloodbar.blood_tests
+
+fn run(mut f: bloodbar.blood.Flow, seconds: u64, cpu: f32, memory: f32) -> u64 {
+    let landed: u64 = 0
+    for _ in 0..seconds * 30 {
+        f.step(1.0 / 30.0, cpu, memory)
+        if f.shake == 1.0 { landed += 1 }
+    }
+    landed
+}
+
+test "a busier CPU drips faster" {
+    let calm = bloodbar.blood.Flow {}
+    let busy = bloodbar.blood.Flow {}
+    let slow = run(mut calm, 60, 0.05, 0.6)
+    let fast = run(mut busy, 60, 0.95, 0.6)
+    assert slow > 5
+    assert fast > slow * 2
+}
+
+test "drops fall only onto the filled part of the tube, and never pile up" {
+    let f = bloodbar.blood.Flow {}
+    for _ in 0..3000u64 {
+        f.step(1.0 / 30.0, 1.0, 0.3)
+        for d in f.drops { assert d.x >= 26.0 && d.x <= bloodbar.blood.WIDTH * 0.3 && d.y < bloodbar.blood.TUBE_Y }
+        assert f.drops.len() < 30 && f.splashes.len() < 60
+    }
+}
+
+test "nothing drips into an empty tube" {
+    let f = bloodbar.blood.Flow {}
+    assert run(mut f, 20, 1.0, 0.0) == 0
+}
+
+test "the surface follows the readings and stays in the vessel" {
+    let f = bloodbar.blood.Flow {}
+    let history: Vec<f64> = Vec.filled(60, 0.5)
+    let middle = f.surface(history, 160.0)
+    assert middle > 38.0 && middle < 52.0
+    let full: Vec<f64> = Vec.filled(60, 1.0)
+    assert f.surface(full, 160.0) < middle
+    let short: Vec<f64> = [1.0]
+    assert f.surface(short, 0.0) > 80.0 && f.surface(short, 320.0) < 35.0
+    let none: Vec<f64> = []
+    assert f.surface(none, 320.0) > 80.0
+}
+
+test "a ripple dies down, even after a long pause" {
+    let f = bloodbar.blood.Flow {}
+    for _ in 0..50u64 { f.poke(160.0) }
+    f.step(10.0, 0.2, 0.5)
+    f.step(0.03, 0.2, 0.5)
+    assert std.f32.abs(f.ripple[40]) > 0.1
+    let _ = run(mut f, 20, 0.2, 0.5)
+    for r in f.ripple { assert std.f32.abs(r) < 0.05 }
+}

@@ -1,0 +1,105 @@
+namespace bloodbar.state_tests
+
+fn fresh(lang: bloodbar.i18n.Lang) -> bloodbar.state.State {
+    let format = if lang is .Tr {
+        bloodbar.format.NumberFormat.from_parts([",", "%", ""])
+    } else {
+        bloodbar.format.NumberFormat {}
+    }
+    bloodbar.state.State { lang, format, menu_bar: bloodbar.state.MenuBar { network: false } }
+}
+
+fn ticks(busy: u32, idle: u32) -> Option<bloodbar.cpu.Ticks> {
+    .Some(bloodbar.cpu.Ticks { user: busy, system: 0, idle, nice: 0 })
+}
+
+const HALF: bloodbar.memory.Usage = bloodbar.memory.Usage { used: 8, total: 16 }
+
+test "the title shows both readings in the user's format" {
+    let s = fresh(.Tr)
+    s.record(ticks(0, 0), .Some(HALF))
+    assert s.menu_bar_title() == "CPU –\nRAM %50"
+    s.record(ticks(12, 88), .Some(HALF))
+    assert s.menu_bar_title() == "CPU %12\nRAM %50"
+    let en = fresh(.En)
+    en.record(ticks(0, 0), .Some(HALF))
+    en.record(ticks(12, 88), .Some(HALF))
+    assert en.menu_bar_title() == "CPU 12%\nRAM 50%"
+}
+
+test "hidden readings leave the title" {
+    let s = fresh(.En)
+    s.record(ticks(0, 0), .Some(HALF))
+    s.menu_bar = bloodbar.state.MenuBar { cpu: false, network: false }
+    assert s.menu_bar_title() == "RAM 50%"
+    assert s.widest_title() == "RAM 100%"
+    s.menu_bar.memory = false
+    assert s.menu_bar_title() == ""
+}
+
+test "a failed reading shows as unknown and recovers" {
+    let s = fresh(.En)
+    s.record(ticks(0, 0), .Some(HALF))
+    s.record(ticks(10, 90), .Some(HALF))
+    s.record(.None, .None)
+    assert s.menu_bar_title() == "CPU –\nRAM –"
+    s.record(ticks(20, 180), .Some(HALF))
+    assert s.cpu is .None
+    s.record(ticks(50, 250), .Some(HALF))
+    assert s.menu_bar_title() == "CPU 30%\nRAM 50%"
+    assert s.cpu_history.len() == 2
+}
+
+test "history keeps the newest readings" {
+    let s = fresh(.En)
+    let busy: u32 = 0
+    let idle: u32 = 0
+    s.record(ticks(0, 0), .None)
+    for i in 0..70u64 {
+        busy += i.to_u32()
+        idle += 100 - i.to_u32()
+        s.record(ticks(busy, idle), .None)
+    }
+    assert s.cpu_history.len() == bloodbar.state.HISTORY_LEN
+    assert std.f64.abs(s.cpu_history[0] - 0.10) < 0.000001
+    assert std.f64.abs(s.cpu_history[59] - 0.69) < 0.000001
+}
+
+test "network speeds form a second column" {
+    let s = fresh(.En)
+    s.menu_bar.network = true
+    s.record(ticks(0, 0), .Some(HALF))
+    s.record_network(.Some(bloodbar.network.Counters { received: 0, sent: 0, at_ns: 0 }))
+    assert s.menu_bar_title() == "CPU –\t↓–\nRAM 50%\t↑–"
+    s.record_network(.Some(bloodbar.network.Counters { received: 4200000, sent: 820000, at_ns: 1000000000 }))
+    assert s.menu_bar_title() == "CPU –\t↓4.2M\nRAM 50%\t↑820K"
+    s.network_fits = false
+    assert s.menu_bar_title() == "CPU –\nRAM 50%"
+    s.network_fits = true
+    s.menu_bar.cpu = false
+    assert s.menu_bar_title() == "RAM 50%\t↓4.2M\n\t↑820K"
+    s.menu_bar.memory = false
+    assert s.menu_bar_title() == "↓4.2M\n↑820K"
+}
+
+test "the network column goes when it hides the item" {
+    let s = fresh(.En)
+    s.menu_bar.network = true
+    s.fit_network(true)
+    assert s.network_fits
+    s.fit_network(false)
+    assert !s.network_fits
+    s.fit_network(true)
+    s.fit_network(true)
+    assert !s.network_fits
+}
+
+test "the network column returns when something else hid the item" {
+    let s = fresh(.En)
+    s.menu_bar.network = true
+    s.fit_network(false)
+    s.fit_network(false)
+    assert !s.network_fits
+    s.fit_network(true)
+    assert s.network_fits
+}

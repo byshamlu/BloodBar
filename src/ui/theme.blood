@@ -1,0 +1,90 @@
+namespace bloodbar.theme
+
+pub const RADIUS: f32 = 24.0
+const HIGH: f64 = 0.8
+
+pub fn is_high(cpu: f64) -> bool { cpu >= HIGH }
+
+/// The colors of one glass.
+@derive(Copy)
+pub struct Palette {
+    pub kit: ui.tokens.Theme
+    /// Laid over the system glass, dense enough to keep text readable.
+    pub tint: ui.Color
+    pub text: ui.Color
+    pub soft: ui.Color
+    /// The red marks in the corners.
+    pub mark: ui.Color
+    pub hairline: ui.Color
+    /// The empty vessel and its edge.
+    pub pane: ui.Color
+    pub rim: ui.Color
+    /// The state badge and its text, then the same for a busy CPU.
+    pub calm: (ui.Color, ui.Color)
+    pub high: (ui.Color, ui.Color)
+    /// Busy blood darkens to these. Black glass needs them brighter to keep them visible.
+    busy: Ink
+}
+
+pub fn Palette.of(glass: bloodbar.state.Glass) -> Palette {
+    match glass {
+        .Rose => Palette {
+            kit: .Light
+            tint: ui.Color.from_rgb(0xf0c4ca, 0.4)
+            text: ui.Color.from_rgb(0x2a0508, 1.0)
+            soft: ui.Color.from_rgb(0x5c1822, 1.0)
+            mark: ui.Color.from_rgb(0xc20e1b, 1.0)
+            hairline: ui.Color.from_rgb(0x5a0812, 0.3)
+            pane: ui.Color.from_rgb(0xffffff, 0.28)
+            rim: ui.Color.from_rgb(0xffffff, 0.8)
+            calm: (ui.Color.from_rgb(0xfff0f1, 0.6), ui.Color.from_rgb(0x970a15, 1.0))
+            high: (ui.Color.from_rgb(0x3d0208, 1.0), ui.Color.from_rgb(0xffd9dc, 1.0))
+            busy: Ink { surface: ui.Color.from_rgb(0xb00816, 1.0), depth: ui.Color.from_rgb(0x3c020a, 1.0) }
+        }
+        .Black => Palette {
+            kit: .Dark
+            tint: ui.Color.from_rgb(0x0e0608, 0.6)
+            text: ui.Color.from_rgb(0xfff1f2, 1.0)
+            soft: ui.Color.from_rgb(0xf6c3c8, 1.0)
+            mark: ui.Color.from_rgb(0xee2a38, 1.0)
+            hairline: ui.Color.from_rgb(0xffd2d6, 0.1)
+            pane: ui.Color.from_rgb(0xffffff, 0.015)
+            rim: ui.Color.from_rgb(0xffdcde, 0.14)
+            calm: (ui.Color.from_rgb(0xee2a38, 0.12), ui.Color.from_rgb(0xffb3b8, 1.0))
+            high: (ui.Color.from_rgb(0xd3111f, 1.0), ui.Color.from_rgb(0xffffff, 1.0))
+            busy: Ink { surface: ui.Color.from_rgb(0xcd0a1a, 1.0), depth: ui.Color.from_rgb(0x68030e, 1.0) }
+        }
+    }
+}
+
+/// The light caught by blood.
+pub fn shine() -> ui.Color { ui.Color.from_rgb(0xffc4c4, 0.8) }
+
+/// Blood at its surface and at its depth.
+@derive(Copy)
+pub struct Ink {
+    pub surface: ui.Color
+    pub depth: ui.Color
+}
+
+/// The color `depth` of the way down, from 0 to 1.
+pub fn Ink.at_depth(ink: Ink, depth: f32) -> ui.Color { ui.Color.mix_srgb(ink.surface, ink.depth, depth) }
+
+/// Blood at a CPU load from 0 to 1. It darkens as the CPU gets busy.
+pub fn Palette.ink(p: Palette, load: f32) -> Ink {
+    let k = std.num.clamp((load - 0.6) / 0.35, 0.0, 1.0)
+    Ink {
+        surface: ui.Color.mix_srgb(ui.Color.from_rgb(0xec1626, 1.0), p.busy.surface, k)
+        depth: ui.Color.mix_srgb(ui.Color.from_rgb(0x8a0412, 1.0), p.busy.depth, k)
+    }
+}
+
+pub fn glass(g: bloodbar.state.Glass) -> ui.GlassKnobs {
+    ui.GlassKnobs {
+        glass_opacity: 1.0
+        style: .Regular
+        corner_radius: RADIUS
+        appearance: if g is .Black { .Dark } else { .Light }
+        ..ui.GlassKnobs.off()
+    }
+}

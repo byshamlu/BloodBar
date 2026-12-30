@@ -1,0 +1,70 @@
+namespace bloodbar.i18n_tests
+
+test "regional variants match their language" {
+    assert bloodbar.i18n.Lang.from_tag("tr-TR") == .Some(.Tr)
+    assert bloodbar.i18n.Lang.from_tag("tr") == .Some(.Tr)
+    assert bloodbar.i18n.Lang.from_tag("tr_CY") == .Some(.Tr)
+    assert bloodbar.i18n.Lang.from_tag("en-GB") == .Some(.En)
+    assert bloodbar.i18n.Lang.from_tag("EN-us") == .Some(.En)
+    assert bloodbar.i18n.Lang.from_tag("de-DE") is .None
+    assert bloodbar.i18n.Lang.from_tag("trv-TW") is .None
+    assert bloodbar.i18n.Lang.from_tag("") is .None
+}
+
+test "the first supported language wins" {
+    assert bloodbar.i18n.Lang.pick(["tr-TR", "en-US"]) == .Tr
+    assert bloodbar.i18n.Lang.pick(["en-US", "tr-TR"]) == .En
+    assert bloodbar.i18n.Lang.pick(["de-DE", "tr-TR"]) == .Tr
+}
+
+test "English is the fallback" {
+    assert bloodbar.i18n.Lang.pick(["de-DE"]) == .En
+    assert bloodbar.i18n.Lang.pick([]) == .En
+}
+
+test "menu texts follow the language" {
+    let tr = bloodbar.i18n.Lang.Tr
+    let en = bloodbar.i18n.Lang.En
+    assert tr.text(.Settings) == "Ayarlar" && tr.text(.Quit) == "Çıkış"
+    assert en.text(.Settings) == "Settings" && en.text(.Quit) == "Quit"
+}
+
+test "numbers follow the region" {
+    let usage = bloodbar.memory.Usage { used: 10952166605, total: 17179869184 }
+    let us = bloodbar.format.NumberFormat {}
+    assert us.percent(0.124) == "12%"
+    assert us.memory(usage) == "10.2/16 GB"
+    let tr = bloodbar.format.NumberFormat.from_parts([",", "%", ""])
+    assert tr.percent(0.124) == "%12"
+    assert tr.memory(usage) == "10,2/16 GB"
+}
+
+test "a malformed region reply falls back to the default" {
+    assert bloodbar.format.NumberFormat.from_parts([]) == bloodbar.format.NumberFormat {}
+    assert bloodbar.format.NumberFormat.from_parts(["", "%", ""]) == bloodbar.format.NumberFormat {}
+}
+
+test "sizes and speeds pick a readable unit" {
+    let us = bloodbar.format.NumberFormat {}
+    let tr = bloodbar.format.NumberFormat.from_parts([",", "%", ""])
+    assert us.disk(bloodbar.memory.Usage { used: 368000000000, total: 512000000000 }) == "368/512 GB"
+    assert us.app_memory(859832320) == "820 MB"
+    assert tr.app_memory(1288490189) == "1,2 GB"
+    assert us.speed(0.0) == "0 KB/s"
+    assert us.speed(820000.0) == "820 KB/s"
+    assert us.speed(999600.0) == "1.0 MB/s"
+    assert tr.speed(4200000.0) == "4,2 MB/s"
+    assert us.speed(125000000.0) == "125 MB/s"
+}
+
+test "menu bar speeds stay within four characters" {
+    let us = bloodbar.format.NumberFormat {}
+    let tr = bloodbar.format.NumberFormat.from_parts([",", "%", ""])
+    assert us.short_speed(0.0) == "0K"
+    assert us.short_speed(820000.0) == "820K"
+    assert us.short_speed(999600.0) == "1.0M"
+    assert tr.short_speed(4200000.0) == "4,2M"
+    assert us.short_speed(9960000.0) == "10M"
+    assert us.short_speed(125000000.0) == "125M"
+    assert us.short_speed(999600000.0) == "1.0G"
+}

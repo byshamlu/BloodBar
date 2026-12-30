@@ -1,0 +1,26 @@
+/// The user's language and region preferences.
+namespace bloodbar.locale
+
+pub extern service Locale {
+    /// Newline-separated BCP 47 tags, most preferred first.
+    fn preferred_languages(mut out: [u8]) -> std.ffi.CSize = "bb_preferred_languages"
+    /// Decimal separator, percent prefix and percent suffix, separated by newlines.
+    fn number_format(mut out: [u8]) -> std.ffi.CSize = "bb_number_format"
+}
+
+const LANGUAGES_CAP: u64 = 4096
+const FORMAT_CAP: u64 = 64
+
+pub fn language() -> bloodbar.i18n.Lang needs { Locale } {
+    let buf: Vec<u8> = Vec.filled(LANGUAGES_CAP, 0)
+    let n = Locale.preferred_languages(mut buf).to_u64()
+    let tags = std.text.from_utf8_slice(buf.view_of()[0..n]) ?? ""
+    bloodbar.i18n.Lang.pick(tags.lines())
+}
+
+pub fn number_format() -> bloodbar.format.NumberFormat needs { Locale } {
+    let buf: Vec<u8> = Vec.filled(FORMAT_CAP, 0)
+    let n = Locale.number_format(mut buf).to_u64()
+    let text = std.text.from_utf8_slice(buf.view_of()[0..n]) ?? ""
+    bloodbar.format.NumberFormat.from_parts(text.split("\n"))
+}

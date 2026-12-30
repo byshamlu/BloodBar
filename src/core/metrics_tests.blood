@@ -1,0 +1,77 @@
+namespace bloodbar.metrics_tests
+
+test "cpu usage is the busy share of the interval" {
+    let before = bloodbar.cpu.Ticks { user: 100, system: 50, idle: 800, nice: 0 }
+    let now = bloodbar.cpu.Ticks { user: 120, system: 60, idle: 865, nice: 5 }
+    let .Some(usage) = now.usage_since(before) else { assert false; return }
+    assert std.f64.abs(usage - 0.35) < 0.000001
+}
+
+test "cpu usage survives a 32-bit counter wrap" {
+    let before = bloodbar.cpu.Ticks { user: 4294967290, system: 0, idle: 4294967286, nice: 0 }
+    let now = bloodbar.cpu.Ticks { user: 4, system: 0, idle: 20, nice: 0 }
+    let .Some(usage) = now.usage_since(before) else { assert false; return }
+    assert std.f64.abs(usage - 0.25) < 0.000001
+}
+
+test "cpu usage is unknown when no time has passed" {
+    let t = bloodbar.cpu.Ticks { user: 1, system: 2, idle: 3, nice: 4 }
+    assert t.usage_since(t) is .None
+}
+
+test "memory used is app plus wired plus compressed" {
+    let pages = bloodbar.memory.Pages { internal: 500, purgeable: 100, wired: 200, compressed: 50 }
+    let u = pages.usage(16384, 1000 * 16384)
+    assert u.used == 650 * 16384
+    assert std.f64.abs(u.fraction() - 0.65) < 0.000001
+}
+
+test "memory used never exceeds the total or underflows" {
+    let odd = bloodbar.memory.Pages { internal: 10, purgeable: 30, wired: 5, compressed: 0 }
+    assert odd.usage(1, 100).used == 5
+    let over = bloodbar.memory.Pages { internal: 90, purgeable: 0, wired: 50, compressed: 0 }
+    assert over.usage(1, 100).used == 100
+}
+
+test "live readings are plausible" {
+    provide { bloodbar.mach.Mach } {
+        let .Some(host) = bloodbar.mach.Host.open() else { assert false; return }
+        let .Some(mem) = host.memory() else { assert false; return }
+        assert mem.total >= 1073741824
+        assert mem.used > 0 && mem.used < mem.total
+        let .Some(ticks) = host.cpu() else { assert false; return }
+        assert ticks.idle > 0 && ticks.user > 0 && ticks.system > 0
+    }
+}
+
+test "network speed is bytes over elapsed time" {
+    let before = bloodbar.network.Counters { received: 1000, sent: 500, at_ns: 1000000000 }
+    let now = bloodbar.network.Counters { received: 9000, sent: 1500, at_ns: 3000000000 }
+    assert now.rate_since(before) == .Some(bloodbar.network.Rate { down: 4000.0, up: 500.0 })
+}
+
+test "network speed is unknown when a counter goes back or no time passes" {
+    let a = bloodbar.network.Counters { received: 1000, sent: 500, at_ns: 1 }
+    assert a.rate_since(a) is .None
+    assert bloodbar.network.Counters { received: 900, sent: 600, at_ns: 2 }.rate_since(a) is .None
+    assert bloodbar.network.Counters { received: 1100, sent: 400, at_ns: 2 }.rate_since(a) is .None
+}
+
+test "app lines parse and malformed ones are skipped" {
+    let apps = bloodbar.apps.parse("Google Chrome\t1200\nbroken\nX\tabc\nNotlar\t5\n")
+    assert apps.len() == 2
+    assert apps[0] == bloodbar.apps.App { name: "Google Chrome", bytes: 1200 }
+    assert apps[1] == bloodbar.apps.App { name: "Notlar", bytes: 5 }
+}
+
+test "live disk, network and app readings are plausible" {
+    provide { bloodbar.metrics.Metrics } {
+        let .Some(disk) = bloodbar.metrics.disk() else { assert false; return }
+        assert disk.used > 0 && disk.used < disk.total
+        assert bloodbar.metrics.network() is .Some(_)
+        let apps = bloodbar.metrics.top_apps(3)
+        assert apps.len() == 3
+        assert apps[0].bytes >= apps[1].bytes && apps[1].bytes >= apps[2].bytes
+        if bloodbar.metrics.battery() is .Some(b) { assert b.charge >= 0.0 && b.charge <= 1.0 }
+    }
+}

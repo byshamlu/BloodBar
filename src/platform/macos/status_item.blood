@@ -1,0 +1,44 @@
+/// The menu bar item, which `ui` has no API for.
+namespace bloodbar.menubar
+
+@derive(Copy, Eq, Show)
+pub enum Event { Toggle, Dismiss, Settings, Quit }
+
+pub extern service StatusItem {
+    fn open_raw(settings: [u8], quit: [u8]) -> i32 = "bb_status_open"
+    fn next_raw() -> u8 = "bb_status_next_event"
+    fn set_title_raw(title: [u8], widest: [u8]) = "bb_status_set_title"
+    /// False while macOS hides the item, for lack of room or behind a full-screen app.
+    fn visible() -> bool = "bb_status_visible"
+    fn origin_raw(width: f64, height: f64, mut x: f64, mut y: f64) -> bool = "bb_status_panel_origin"
+    /// Highlights the item and watches for clicks in other apps while the panel is open.
+    fn set_open(open: bool) = "bb_status_set_open"
+}
+
+/// Shows the item and returns the descriptor that becomes readable when the user clicks.
+pub fn open(lang: bloodbar.i18n.Lang) -> Option<i32> needs { StatusItem } {
+    let fd = StatusItem.open_raw(lang.text(.Settings), lang.text(.Quit))
+    if fd < 0 { .None } else { .Some(fd) }
+}
+
+pub fn next_event() -> Option<Event> needs { StatusItem } {
+    match StatusItem.next_raw() {
+        1 => .Some(.Toggle)
+        2 => .Some(.Dismiss)
+        3 => .Some(.Settings)
+        4 => .Some(.Quit)
+        _ => .None
+    }
+}
+
+pub fn show_readings(s: bloodbar.state.State) needs { StatusItem } {
+    StatusItem.set_title_raw(s.menu_bar_title(), s.widest_title())
+}
+
+/// Where a panel of this size opens under the item.
+pub fn panel_origin(size: ui.Size) -> Option<ui.app.Point> needs { StatusItem } {
+    let x: f64 = 0.0
+    let y: f64 = 0.0
+    if !StatusItem.origin_raw(size.w.to_f64(), size.h.to_f64(), mut x, mut y) { return .None }
+    .Some(ui.app.Point.new(x.to_f32(), y.to_f32()))
+}

@@ -1,0 +1,31 @@
+namespace bloodbar.memory
+
+@derive(Copy, Eq, Show)
+pub struct Usage {
+    pub used: u64
+    pub total: u64
+}
+
+/// The page counts Activity Monitor adds up for "Memory Used".
+@derive(Copy)
+pub struct Pages {
+    pub internal: u64
+    pub purgeable: u64
+    pub wired: u64
+    pub compressed: u64
+}
+
+/// App memory (internal minus purgeable) plus wired plus compressed. Cached files are left out
+/// because macOS gives them up on demand.
+pub fn Pages.usage(p: Pages, page_size: u64, total: u64) -> Usage {
+    // The kernel doesn't take the counts at one instant, so purgeable can briefly exceed internal.
+    let app = if p.internal > p.purgeable { p.internal - p.purgeable } else { 0 }
+    let used = (app + p.wired + p.compressed) * page_size
+    Usage { used: std.num.min(used, total), total }
+}
+
+/// Used share, 0 to 1.
+pub fn Usage.fraction(u: Usage) -> f64 {
+    if u.total == 0 { return 0.0 }
+    u.used.to_f64() / u.total.to_f64()
+}

@@ -1,0 +1,24 @@
+namespace bloodbar.cpu
+
+/// CPU time since boot, summed over all cores. The kernel's counters are 32-bit and wrap.
+@derive(Copy, Eq, Show)
+pub struct Ticks {
+    pub user: u32
+    pub system: u32
+    pub idle: u32
+    pub nice: u32
+}
+
+@overflow(wrap)
+fn wrapping_delta(now: u32, before: u32) -> u64 { (now - before).to_u64() }
+
+/// Busy share (0 to 1) of all cores between two readings, or `.None` if no time has passed.
+pub fn Ticks.usage_since(now: Ticks, before: Ticks) -> Option<f64> {
+    let idle = wrapping_delta(now.idle, before.idle)
+    let busy = wrapping_delta(now.user, before.user)
+        + wrapping_delta(now.system, before.system)
+        + wrapping_delta(now.nice, before.nice)
+    let total = busy + idle
+    if total == 0 { return .None }
+    .Some(busy.to_f64() / total.to_f64())
+}

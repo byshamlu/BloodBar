@@ -1,0 +1,27 @@
+/// Settings kept between launches.
+namespace bloodbar.prefs
+
+pub extern service Prefs {
+    fn get(key: std.ffi.CStr, fallback: bool) -> bool = "bb_pref_get"
+    fn set(key: std.ffi.CStr, value: bool) = "bb_pref_set"
+}
+
+pub fn load() -> bloodbar.state.MenuBar needs { Prefs } {
+    bloodbar.state.MenuBar {
+        cpu: Prefs.get(c"menuBarShowsCPU", true)
+        memory: Prefs.get(c"menuBarShowsMemory", true)
+        network: Prefs.get(c"menuBarShowsNetwork", true)
+    }
+}
+
+pub fn save(m: bloodbar.state.MenuBar) needs { Prefs } {
+    Prefs.set(c"menuBarShowsCPU", m.cpu)
+    Prefs.set(c"menuBarShowsMemory", m.memory)
+    Prefs.set(c"menuBarShowsNetwork", m.network)
+}
+
+pub fn load_glass() -> bloodbar.state.Glass needs { Prefs } {
+    if Prefs.get(c"panelGlassIsBlack", false) { .Black } else { .Rose }
+}
+
+pub fn save_glass(g: bloodbar.state.Glass) needs { Prefs } { Prefs.set(c"panelGlassIsBlack", g is .Black) }

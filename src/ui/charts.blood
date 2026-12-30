@@ -1,0 +1,150 @@
+/// The CPU vessel, the drops below it, and the tubes. The shapes follow `bloodbar.blood`.
+namespace bloodbar.charts
+
+const STEPS: u64 = 60
+/// The vessel's corner radius, and how many steps follow each corner.
+const CORNER: f32 = 14.0
+const CORNER_STEPS: u64 = 7
+const TICK: f32 = 7.0
+/// Edges shared by two triangles. Smoothing them would leave a visible seam.
+const INNER: u32 = ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA
+const ALL_INNER: u32 = INNER | ui.engine.TRI_SHARP_AB
+
+fn pt(x: f32, y: f32) -> ui.canvas.Pt { ui.canvas.Pt.new(x, y) }
+
+fn flat(width: f32, ink: ui.Color) -> ui.canvas.StrokeStyle { ui.canvas.StrokeStyle { width, ink } }
+
+fn round(width: f32, ink: ui.Color) -> ui.canvas.StrokeStyle { ui.canvas.StrokeStyle { width, ink, caps: ui.CAP_ROUND } }
+
+/// Where step `i` across the vessel is. The first and last steps are short, to follow the corners.
+fn step_x(i: u64) -> f32 {
+    let w = bloodbar.blood.WIDTH
+    let side = CORNER_STEPS.to_f32()
+    if i < CORNER_STEPS { return CORNER * i.to_f32() / side }
+    if i > STEPS - CORNER_STEPS { return w - CORNER * (STEPS - i).to_f32() / side }
+    CORNER + (w - 2.0 * CORNER) * (i - CORNER_STEPS).to_f32() / (STEPS - 2 * CORNER_STEPS).to_f32()
+}
+
+/// How far a corner of radius `r` cuts into a shape `w` wide, at `x`.
+fn cut(x: f32, w: f32, r: f32) -> f32 {
+    let into = std.num.max(0.0, r - std.num.min(x, w - x))
+    r - std.f32.sqrt(std.num.max(0.0, r * r - into * into))
+}
+
+/// The surface at `x`, raised by `lift` and kept inside the vessel's rounded outline.
+fn surface(f: bloodbar.blood.Flow, history: [f64], x: f32, lift: f32) -> ui.canvas.Pt {
+    let edge = cut(x, bloodbar.blood.WIDTH, CORNER)
+    pt(x, std.num.clamp(f.surface(history, x) - lift, edge, bloodbar.blood.VESSEL_H - edge))
+}
+
+/// Fills from the surface, raised by `lift`, down to the vessel's floor.
+fn fill(mut c: ui.canvas.Ctx, f: bloodbar.blood.Flow, history: [f64], lift: f32, top: ui.Color, bottom: ui.Color) {
+    for i in 0..STEPS {
+        let a = surface(f, history, step_x(i), lift)
+        let b = surface(f, history, step_x(i + 1), lift)
+        let under_a = pt(a.x, bloodbar.blood.VESSEL_H - cut(a.x, bloodbar.blood.WIDTH, CORNER))
+        let under_b = pt(b.x, bloodbar.blood.VESSEL_H - cut(b.x, bloodbar.blood.WIDTH, CORNER))
+        c.tri(a, b, under_a, top, top, bottom, INNER)
+        c.tri(b, under_b, under_a, top, bottom, bottom, ALL_INNER)
+    }
+}
+
+/// CPU history as blood in a glass vessel, dripping into a tube filled to the memory share.
+pub fn vessel(mut v: ui.View<bloodbar.state.Msg>, s: bloodbar.state.State, p: bloodbar.theme.Palette) {
+    let f = s.flow
+    let w = bloodbar.blood.WIDTH
+    let size = ui.Size.new(w, bloodbar.blood.TUBE_Y + bloodbar.blood.TUBE_H)
+    let ink = p.ink(f.load)
+    let memory = if s.memory is .Some(u) { u.fraction().to_f32() } else { 0.0 }
+    v.stack("vessel", ui.Box { w: .Fixed { pt: size.w }, h: .Fixed { pt: size.h } }) { mut v =>
+        let glass = v.style(ui.Style { radius: CORNER, bg: .Some(p.pane), border_w: 1.0, border: .Some(p.rim) })
+        v.rect("glass", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: bloodbar.blood.VESSEL_H }, style: glass })
+        v.canvas_static("back", size) { mut c =>
+            for q in 1..4u64 {
+                let y = bloodbar.blood.VESSEL_H * q.to_f32() / 4.0
+                c.line(pt(1.0, y), pt(w - 1.0, y), flat(1.0, p.hairline))
+            }
+            fill(mut c, f, s.cpu_history, 4.0, ink.depth.scale_alpha(0.3), ink.depth.scale_alpha(0.3))
+        }
+        v.canvas_static("blood", size) { mut c =>
+            fill(mut c, f, s.cpu_history, 0.0, ink.surface, ink.depth)
+            for i in 0..STEPS {
+                let a = surface(f, s.cpu_history, step_x(i), 0.0)
+                let b = surface(f, s.cpu_history, step_x(i + 1), 0.0)
+                // In the corners the fill alone draws the edge, so no line climbs the glass.
+                if i >= CORNER_STEPS && i < STEPS - CORNER_STEPS {
+                    c.line(a, b, round(1.5, ink.surface))
+                    c.line(a.translate(0.0, 2.5), b.translate(0.0, 2.5), flat(1.0, bloodbar.theme.shine()))
+                }
+            }
+        }
+        v.canvas_static("drops", size) { mut c =>
+            // The lip the drops hang from.
+            c.line(pt(CORNER, bloodbar.blood.VESSEL_H), pt(std.num.max(CORNER, w * memory), bloodbar.blood.VESSEL_H), round(2.5, ink.depth))
+            // A new drop swells out of the lip, so nothing of it shows inside the vessel.
+            c.set_clip(ui.Rect.new(0.0, bloodbar.blood.VESSEL_H, w, size.h - bloodbar.blood.VESSEL_H))
+            for d in f.drops { drop(mut c, d, ink.depth) }
+            for b in f.splashes { c.line(pt(b.x, b.y), pt(b.x, b.y + 0.1), round(b.r * 2.0, ink.surface)) }
+        }
+        v.canvas_static("tube", size) { mut c =>
+            let wobble = f.shake * std.f32.sin(f.time * 9.0)
+            tube(mut c, bloodbar.blood.TUBE_Y, bloodbar.blood.TUBE_H, memory, 2.0 * wobble, p, ink)
+        }
+    }
+    v.on_input_masked(ui.InputMask.of(.Move)) { move e => .Send(.Poke { x: e.x }) }
+}
+
+fn drop(mut c: ui.canvas.Ctx, d: bloodbar.blood.Drop, ink: ui.Color) {
+    let center = d.y - d.r
+    // A neck to the vessel while it hangs, then a tail that grows with speed.
+    let tail = if d.free { d.r * (1.4 + std.num.min(1.8, d.speed / 140.0)) } else { center - bloodbar.blood.VESSEL_H }
+    if tail > 0.0 {
+        let parts: u64 = 6
+        for i in 0..parts {
+            let near = i.to_f32() / parts.to_f32()
+            let far = (i + 1).to_f32() / parts.to_f32()
+            let taper = if d.free { 1.0 - far } else { let k = 2.0 * near - 0.9; std.num.min(1.0, 0.3 + 0.7 * k * k) }
+            c.line(pt(d.x, center - tail * near), pt(d.x, center - tail * far), round(std.num.max(0.8, 2.0 * d.r * taper), ink))
+        }
+    }
+    c.line(pt(d.x, center), pt(d.x, center + 0.1), round(2.0 * d.r, ink))
+    let glint = pt(d.x - d.r * 0.35, center - d.r * 0.2)
+    c.line(glint, glint.translate(0.0, 0.1), round(d.r * 0.4, bloodbar.theme.shine()))
+}
+
+/// Blood filling a ruled tube to `share`. `wobble` moves its edge.
+fn tube(mut c: ui.canvas.Ctx, y: f32, h: f32, share: f32, wobble: f32, p: bloodbar.theme.Palette, ink: bloodbar.theme.Ink) {
+    let w = c.bounds.w
+    let r = h * 0.5
+    let end = if share > 0.0 { std.num.clamp(w * share + wobble, h, w) } else { 0.0 }
+    // Strokes draw over triangles, so the rules stop where the blood starts.
+    let x = 1.5
+    while x < w {
+        let short = cut(x, w, r)
+        if x > end + 1.5 { c.line(pt(x, y + short), pt(x, y + h - short), flat(3.0, p.hairline)) }
+        x += TICK
+    }
+    if share <= 0.0 { return }
+    // Slices across the round left end, the straight middle, and the round right end.
+    let slices = 2 * CORNER_STEPS + 1
+    for i in 0..slices {
+        let (a, b) = (slice_x(i, end, r), slice_x(i + 1, end, r))
+        let (cut_a, cut_b) = (cut(a, end, r), cut(b, end, r))
+        let (top_a, top_b) = (pt(a, y + cut_a), pt(b, y + cut_b))
+        let (low_a, low_b) = (pt(a, y + h - cut_a), pt(b, y + h - cut_b))
+        c.tri(top_a, top_b, low_a, ink.at_depth(cut_a / h), ink.at_depth(cut_b / h), ink.at_depth((h - cut_a) / h), INNER)
+        c.tri(top_b, low_b, low_a, ink.at_depth(cut_b / h), ink.at_depth((h - cut_b) / h), ink.at_depth((h - cut_a) / h), ALL_INNER)
+    }
+    if h > 10.0 { c.line(pt(r, y + 3.5), pt(end - r, y + 3.5), flat(1.0, bloodbar.theme.shine())) }
+}
+
+fn slice_x(i: u64, end: f32, r: f32) -> f32 {
+    let side = CORNER_STEPS.to_f32()
+    if i <= CORNER_STEPS { r * i.to_f32() / side } else { end - r * (2 * CORNER_STEPS + 1 - i).to_f32() / side }
+}
+
+/// A still tube for a share that rarely changes.
+pub fn gauge(mut v: ui.View<bloodbar.state.Msg>, key: str, share: f64, p: bloodbar.theme.Palette) {
+    let size = ui.Size.new(bloodbar.blood.WIDTH, 8.0)
+    v.canvas_static(key, size) { mut c => tube(mut c, 0.0, size.h, share.to_f32(), 0.0, p, p.ink(0.0)) }
+}
