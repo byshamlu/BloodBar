@@ -6,13 +6,14 @@ A small system monitor for the macOS menu bar, written in Blood. CPU use is bloo
 
 ![The BloodBar panel in Rose and Black glass, showing CPU, memory, disk, network, battery and top apps](docs/panel.png)
 
-*The app's panel in its two glasses, shown with sample readings.*
+*The app's panel in Rose and Black glass, shown with sample readings.*
 
 ## What it shows
 
 - **Menu bar:** CPU, memory and network speed. You choose which ones appear.
 - **Panel:** two minutes of CPU history, memory, disk, network, battery charge and health, and the three apps using the most memory.
-- **Two glasses:** Rose and Black, in Settings.
+- **Alerts:** a notification when CPU use stays at 90% or more for five minutes, when memory reaches 90%, or when less than 10 GB of disk is left. Change each limit or turn the alert off in Settings.
+- **Three glasses:** Rose, Black and Graphite, in Settings.
 
 Everything is read on your Mac. BloodBar makes no network connections.
 
@@ -76,6 +77,8 @@ open build/BloodBarGlass.app
 - **To start BloodBar at login,** add it in System Settings → General → Login Items.
 
 Network speeds are shortened in the menu bar: `↓820K` is 820 KB per second and `↓4.2M` is 4.2 MB per second. If they don't fit, they appear only in the panel. To make room, turn off CPU or memory in Settings.
+
+macOS asks once whether BloodBar may send notifications. Without permission, alerts don't appear.
 
 If Reduce Motion is on in macOS, the blood stays still.
 

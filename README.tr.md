@@ -54,9 +54,19 @@ Kendi Mac'inizde derlediğiniz uygulama uyarı vermeden açılır.
 - **Sol tık:** Paneli açar veya kapatır. `Esc` ve başka bir yere tıklamak da kapatır.
 - **Sağ tık:** Settings ve Quit menüsünü açar.
 
-Arayüz İngilizcedir. Panelin camı Settings'ten Rose veya Black seçilir; sistem temasını izlemez. macOS'ta "Hareketi azalt" açıksa kan animasyonu durur.
+Arayüz İngilizcedir. Panelin camı Settings'ten Rose, Black veya Graphite seçilir; sistem temasını izlemez. macOS'ta "Hareketi azalt" açıksa kan animasyonu durur.
 
 Menü çubuğunda ağ hızı kısa yazılır: `↓820K` saniyede 820 KB, `↓4.2M` saniyede 4,2 MB demektir. Yine de sığmazsa gizlenir ve yalnızca panelde görünür. Yer açmak için Settings'ten CPU veya belleği kapatın.
+
+### Uyarılar
+
+BloodBar şu durumlarda bildirim gönderir:
+
+- CPU kullanımı beş dakika boyunca %90 veya üstünde kalırsa
+- Bellek kullanımı %90'a ulaşırsa
+- Diskte 10 GB'tan az yer kalırsa
+
+Sınırları Settings'ten değiştirebilir, istemediğiniz uyarıyı kapatabilirsiniz. macOS bildirim iznini bir kez sorar; izin vermezseniz uyarılar görünmez.
 
 ## Denetimler
 
