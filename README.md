@@ -22,9 +22,18 @@ Everything is read on your Mac. BloodBar makes no network connections.
 - A Mac with Apple Silicon
 - macOS 15 or later
 
-## Install from source
+## Install
 
-There is no download yet, so you build the app yourself. You need the Xcode Command Line Tools and Blood 0.0.27.
+1. **[Download BloodBar.zip](https://github.com/byshamlu/BloodBar/releases/latest/download/BloodBar.zip)** and open it.
+2. Move BloodBar to your Applications folder.
+3. Open it. macOS blocks it the first time, because the app isn't signed with an Apple Developer ID. Close the warning.
+4. Go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to BloodBar.
+
+You only do this once. If you'd rather not allow an unsigned app, build it yourself: an app built on your own Mac opens without a warning.
+
+## Build from source
+
+You need the Xcode Command Line Tools and Blood 0.0.27.
 
 ```sh
 git clone https://github.com/byshamlu/BloodBar.git
@@ -33,18 +42,6 @@ cd BloodBar
 ditto build/BloodBar.app /Applications/BloodBar.app
 open /Applications/BloodBar.app
 ```
-
-An app you build on your own Mac opens without a warning.
-
-## Open a copy built on another Mac
-
-BloodBar isn't signed with an Apple Developer ID, so macOS blocks a copy you received from someone else the first time you open it. To allow it:
-
-1. Move BloodBar to your Applications folder.
-2. Open it, then close the warning.
-3. Go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to BloodBar.
-
-You only do this once. Only allow a copy from someone you trust.
 
 ## Use
 
@@ -67,3 +64,7 @@ blood build bloodbar.probe.main -o build/probe && ./build/probe 5
 `probe` prints the readings in the terminal, so you can compare them with `iostat` and `vm_stat`.
 
 The panel's design prototype is in [`design/prototype.html`](design/prototype.html). Open it in a browser and press `H` to hide its controls.
+
+## License
+
+[MIT](LICENSE). The app also contains parts of Blood, whose license and notices are in `BloodBar.app/Contents/Resources/Licenses`.

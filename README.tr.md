@@ -4,6 +4,15 @@
 
 macOS menü çubuğunda CPU, RAM ve ağ hızını; panelinde ayrıca disk, pil ve en çok bellek kullanan uygulamaları gösteren, Blood ile yazılmış küçük bir uygulama.
 
+## Kurulum
+
+Apple Silicon bir Mac ve macOS 15 veya üstü gerekir.
+
+1. **[BloodBar.zip'i indirin](https://github.com/byshamlu/BloodBar/releases/latest/download/BloodBar.zip)** ve açın.
+2. BloodBar'ı Uygulamalar klasörüne taşıyın.
+3. Uygulamayı açın. Apple Developer ID ile imzalı olmadığı için macOS ilk seferde engeller; uyarıyı kapatın.
+4. **Sistem Ayarları → Gizlilik ve Güvenlik** sayfasında aşağı inip BloodBar için **Yine de Aç**'a basın.
+
 ## Derleme ve çalıştırma
 
 Apple Silicon bir Mac, Xcode Command Line Tools ve Blood 0.0.27 gerekir.
@@ -13,7 +22,7 @@ Apple Silicon bir Mac, Xcode Command Line Tools ve Blood 0.0.27 gerekir.
 open build/BloodBar.app
 ```
 
-Paket yalnızca bu Mac için imzalanır. Başka bir Mac'e dağıtmak için Developer ID imzası gerekir.
+Kendi Mac'inizde derlediğiniz uygulama uyarı vermeden açılır.
 
 - **Sol tık:** Paneli açar veya kapatır. `Esc` ve başka bir yere tıklamak da kapatır.
 - **Sağ tık:** Ayarlar ve Çıkış menüsünü açar.
@@ -31,3 +40,7 @@ blood build bloodbar.probe.main -o build/probe && ./build/probe 5
 ```
 
 `probe`, ölçümleri terminale yazar ve `iostat` ile `vm_stat` çıktılarıyla karşılaştırmaya yarar.
+
+## Lisans
+
+[MIT](LICENSE). Uygulama Blood'un bazı parçalarını da içerir; onların lisans ve bildirimleri `BloodBar.app/Contents/Resources/Licenses` klasöründedir.
