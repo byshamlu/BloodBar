@@ -1,26 +1,62 @@
 # BloodBar
 
-macOS menü çubuğunda CPU, RAM ve ağ hızını; panelinde ayrıca disk, pil ve en çok bellek kullanan uygulamaları gösteren, Blood ile yazılmış küçük bir uygulama.
+[Türkçe](README.tr.md)
 
-## Derleme ve çalıştırma
+A small system monitor for the macOS menu bar, written in Blood. CPU use is blood in a glass vessel: the busier your Mac, the faster it drips into the memory tube below.
 
-Apple Silicon bir Mac, Xcode Command Line Tools ve Blood 0.0.27 gerekir.
+![The BloodBar panel in Rose and Black glass, showing CPU, memory, disk, network, battery and top apps](docs/panel.png)
+
+*The app's panel in its two glasses, shown with sample readings.*
+
+## What it shows
+
+- **Menu bar:** CPU, memory and network speed. You choose which ones appear.
+- **Panel:** two minutes of CPU history, memory, disk, network, battery charge and health, and the three apps using the most memory.
+- **Two glasses:** Rose and Black, in Settings.
+- **English and Turkish,** following your macOS language.
+
+Everything is read on your Mac. BloodBar makes no network connections.
+
+## Requirements
+
+- A Mac with Apple Silicon
+- macOS 15 or later
+
+## Install from source
+
+There is no download yet, so you build the app yourself. You need the Xcode Command Line Tools and Blood 0.0.27.
 
 ```sh
+git clone https://github.com/byshamlu/BloodBar.git
+cd BloodBar
 ./packaging/build.sh
-open build/BloodBar.app
+ditto build/BloodBar.app /Applications/BloodBar.app
+open /Applications/BloodBar.app
 ```
 
-Paket yalnızca bu Mac için imzalanır. Başka bir Mac'e dağıtmak için Developer ID imzası gerekir.
+An app you build on your own Mac opens without a warning.
 
-- **Sol tık:** Paneli açar veya kapatır. `Esc` ve başka bir yere tıklamak da kapatır.
-- **Sağ tık:** Ayarlar ve Çıkış menüsünü açar.
+## Open a copy built on another Mac
 
-Arayüz, macOS'un tercih edilen diller listesindeki ilk desteklenen dilde açılır (Türkçe veya İngilizce). Hiçbiri yoksa İngilizce kullanılır. Panelin camı Ayarlar'dan Gül veya Siyah seçilir; sistem temasını izlemez. macOS'ta "Hareketi azalt" açıksa kan animasyonu durur.
+BloodBar isn't signed with an Apple Developer ID, so macOS blocks a copy you received from someone else the first time you open it. To allow it:
 
-Menü çubuğunda ağ hızı kısa yazılır: `↓820K` saniyede 820 KB, `↓4,2M` saniyede 4,2 MB demektir. Yine de sığmazsa gizlenir ve yalnızca panelde görünür. Yer açmak için Ayarlar'dan CPU veya belleği kapatın.
+1. Move BloodBar to your Applications folder.
+2. Open it, then close the warning.
+3. Go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to BloodBar.
 
-## Denetimler
+You only do this once. Only allow a copy from someone you trust.
+
+## Use
+
+- **Click** the menu bar item to open or close the panel. `Esc` or a click elsewhere also closes it.
+- **Right-click** it for Settings and Quit.
+- **To start BloodBar at login,** add it in System Settings → General → Login Items.
+
+Network speeds are shortened in the menu bar: `↓820K` is 820 KB per second and `↓4.2M` is 4.2 MB per second. If they don't fit, they appear only in the panel. To make room, turn off CPU or memory in Settings.
+
+If Reduce Motion is on in macOS, the blood stays still.
+
+## Develop
 
 ```sh
 export PATH="$HOME/.blood/bin:$PATH"
@@ -28,4 +64,6 @@ blood check && blood lint && blood test
 blood build bloodbar.probe.main -o build/probe && ./build/probe 5
 ```
 
-`probe`, ölçümleri terminale yazar ve `iostat` ile `vm_stat` çıktılarıyla karşılaştırmaya yarar.
+`probe` prints the readings in the terminal, so you can compare them with `iostat` and `vm_stat`.
+
+The panel's design prototype is in [`design/prototype.html`](design/prototype.html). Open it in a browser and press `H` to hide its controls.
