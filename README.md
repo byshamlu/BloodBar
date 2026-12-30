@@ -4,9 +4,9 @@
 
 A small system monitor for the macOS menu bar, written in Blood. CPU use is blood in a glass vessel: the busier your Mac, the faster it drips into the memory tube below.
 
-![The BloodBar panel in Rose and Black glass, showing CPU, memory, disk, network, battery and top apps](docs/panel.png)
+![The BloodBar panel in Rose, Black and Graphite glass, showing CPU, memory, disk, network, battery and top apps](docs/panel.png)
 
-*The app's panel in Rose and Black glass, shown with sample readings.*
+*The app's panel in its three glasses, shown with sample readings.*
 
 ## What it shows
 
