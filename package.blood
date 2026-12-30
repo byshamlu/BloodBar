@@ -12,9 +12,9 @@ Package {
     ffi: Ffi {
         symbols: ["mach_host_self", "host_statistics", "host_statistics64", "host_page_size", "sysctlbyname", "bb_*"]
         macos: Link {
-            c_sources: ["src/platform/macos/locale.m", "src/platform/macos/metrics.m", "src/platform/macos/prefs.m", "src/platform/macos/status_item.m"]
+            c_sources: ["src/platform/macos/metrics.m", "src/platform/macos/notify.m", "src/platform/macos/prefs.m", "src/platform/macos/status_item.m"]
             c_flags: ["-fobjc-arc", "-Wall", "-Wextra"]
-            frameworks: ["AppKit", "Foundation", "IOKit"]
+            frameworks: ["AppKit", "Foundation", "IOKit", "UserNotifications"]
         }
     }
 }

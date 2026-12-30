@@ -1,5 +1,7 @@
 namespace bloodbar.blood_tests
 
+const MIDDLE: f32 = bloodbar.blood.WIDTH * 0.5
+
 fn run(mut f: bloodbar.blood.Flow, seconds: u64, cpu: f32, memory: f32) -> u64 {
     let landed: u64 = 0
     for _ in 0..seconds * 30 {
@@ -35,22 +37,43 @@ test "nothing drips into an empty tube" {
 test "the surface follows the readings and stays in the vessel" {
     let f = bloodbar.blood.Flow {}
     let history: Vec<f64> = Vec.filled(60, 0.5)
-    let middle = f.surface(history, 160.0)
-    assert middle > 38.0 && middle < 52.0
+    let middle = f.surface(history, MIDDLE)
+    assert middle > 30.0 && middle < 42.0
     let full: Vec<f64> = Vec.filled(60, 1.0)
-    assert f.surface(full, 160.0) < middle
+    assert f.surface(full, MIDDLE) < middle
     let short: Vec<f64> = [1.0]
-    assert f.surface(short, 0.0) > 80.0 && f.surface(short, 320.0) < 35.0
+    assert f.surface(short, 0.0) > 62.0 && f.surface(short, bloodbar.blood.WIDTH) < 28.0
     let none: Vec<f64> = []
-    assert f.surface(none, 320.0) > 80.0
+    assert f.surface(none, bloodbar.blood.WIDTH) > 62.0
 }
 
 test "a ripple dies down, even after a long pause" {
     let f = bloodbar.blood.Flow {}
-    for _ in 0..50u64 { f.poke(160.0) }
+    for _ in 0..50u64 { f.poke(MIDDLE) }
     f.step(10.0, 0.2, 0.5)
     f.step(0.03, 0.2, 0.5)
     assert std.f32.abs(f.ripple[40]) > 0.1
-    let _ = run(mut f, 20, 0.2, 0.5)
+    // Without memory in use nothing drips, so nothing else moves the surface.
+    f.drops = []
+    let _ = run(mut f, 20, 0.2, 0.0)
     for r in f.ripple { assert std.f32.abs(r) < 0.05 }
+}
+
+test "the short chart spreads the latest fifteen readings across the vessel" {
+    let f = bloodbar.blood.Flow {}
+    let history: Vec<f64> = Vec.filled(45, 0.0)
+    for _ in 0..15u64 { history.push(1.0) }
+    assert f.surface(history, MIDDLE) > 62.0
+    f.short = true
+    assert f.surface(history, MIDDLE) < 28.0
+}
+
+test "a drop that breaks free moves the surface" {
+    let f = bloodbar.blood.Flow {}
+    let moved = false
+    for _ in 0..600u64 {
+        f.step(1.0 / 30.0, 0.5, 0.6)
+        for r in f.ripple { if std.f32.abs(r) > 0.5 { moved = true } }
+    }
+    assert moved
 }

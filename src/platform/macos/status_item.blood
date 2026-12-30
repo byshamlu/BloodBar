@@ -16,8 +16,8 @@ pub extern service StatusItem {
 }
 
 /// Shows the item and returns the descriptor that becomes readable when the user clicks.
-pub fn open(lang: bloodbar.i18n.Lang) -> Option<i32> needs { StatusItem } {
-    let fd = StatusItem.open_raw(lang.text(.Settings), lang.text(.Quit))
+pub fn open() -> Option<i32> needs { StatusItem } {
+    let fd = StatusItem.open_raw("Settings", "Quit")
     if fd < 0 { .None } else { .Some(fd) }
 }
 

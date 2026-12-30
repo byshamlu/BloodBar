@@ -1,6 +1,7 @@
 namespace bloodbar.theme
 
-pub const RADIUS: f32 = 24.0
+pub const RADIUS: f32 = 20.0
+pub const COMPACT_RADIUS: f32 = 26.0
 const HIGH: f64 = 0.8
 
 pub fn is_high(cpu: f64) -> bool { cpu >= HIGH }
@@ -19,6 +20,14 @@ pub struct Palette {
     /// The empty vessel and its edge.
     pub pane: ui.Color
     pub rim: ui.Color
+    /// The light along the panel's own edge.
+    pub edge: ui.Color
+    pub sheen: ui.Color
+    pub button: ui.Color
+    /// A chosen button and a switch that is on.
+    pub chosen: ui.Color
+    /// Text and knobs on `chosen`.
+    pub on_chosen: ui.Color
     /// The state badge and its text, then the same for a busy CPU.
     pub calm: (ui.Color, ui.Color)
     pub high: (ui.Color, ui.Color)
@@ -30,30 +39,56 @@ pub fn Palette.of(glass: bloodbar.state.Glass) -> Palette {
     match glass {
         .Rose => Palette {
             kit: .Light
-            tint: ui.Color.from_rgb(0xf0c4ca, 0.4)
+            tint: ui.Color.from_rgb(0xf4a9b2, 0.3)
             text: ui.Color.from_rgb(0x2a0508, 1.0)
             soft: ui.Color.from_rgb(0x5c1822, 1.0)
             mark: ui.Color.from_rgb(0xc20e1b, 1.0)
             hairline: ui.Color.from_rgb(0x5a0812, 0.3)
             pane: ui.Color.from_rgb(0xffffff, 0.28)
-            rim: ui.Color.from_rgb(0xffffff, 0.8)
-            calm: (ui.Color.from_rgb(0xfff0f1, 0.6), ui.Color.from_rgb(0x970a15, 1.0))
+            rim: ui.Color.from_rgb(0x5a0812, 0.3)
+            edge: ui.Color.from_rgb(0xffffff, 0.6)
+            sheen: ui.Color.from_rgb(0xffffff, 0.16)
+            button: ui.Color.from_rgb(0xc20e1b, 0.12)
+            chosen: ui.Color.from_rgb(0xc5182a, 1.0)
+            on_chosen: ui.Color.from_rgb(0xffffff, 1.0)
+            calm: (ui.Color.from_rgb(0xc20e1b, 0.12), ui.Color.from_rgb(0x970a15, 1.0))
             high: (ui.Color.from_rgb(0x3d0208, 1.0), ui.Color.from_rgb(0xffd9dc, 1.0))
             busy: Ink { surface: ui.Color.from_rgb(0xb00816, 1.0), depth: ui.Color.from_rgb(0x3c020a, 1.0) }
         }
         .Black => Palette {
             kit: .Dark
-            tint: ui.Color.from_rgb(0x0e0608, 0.6)
+            tint: ui.Color.from_rgb(0x0e0608, 0.2)
             text: ui.Color.from_rgb(0xfff1f2, 1.0)
-            soft: ui.Color.from_rgb(0xf6c3c8, 1.0)
+            soft: ui.Color.from_rgb(0xffe3e5, 1.0)
             mark: ui.Color.from_rgb(0xee2a38, 1.0)
             hairline: ui.Color.from_rgb(0xffd2d6, 0.1)
             pane: ui.Color.from_rgb(0xffffff, 0.015)
             rim: ui.Color.from_rgb(0xffdcde, 0.14)
-            calm: (ui.Color.from_rgb(0xee2a38, 0.12), ui.Color.from_rgb(0xffb3b8, 1.0))
+            edge: ui.Color.from_rgb(0xffffff, 0.18)
+            sheen: ui.Color.from_rgb(0xffffff, 0.02)
+            button: ui.Color.from_rgb(0xffffff, 0.03)
+            chosen: ui.Color.from_rgb(0xc5182a, 1.0)
+            on_chosen: ui.Color.from_rgb(0xffffff, 1.0)
+            calm: (ui.Color.from_rgb(0xffffff, 0.03), ui.Color.from_rgb(0xffe3e5, 1.0))
             high: (ui.Color.from_rgb(0xd3111f, 1.0), ui.Color.from_rgb(0xffffff, 1.0))
             busy: Ink { surface: ui.Color.from_rgb(0xcd0a1a, 1.0), depth: ui.Color.from_rgb(0x68030e, 1.0) }
         }
+        .Graphite => graphite()
+    }
+}
+
+/// Black glass without the pink. Red is left to the blood and the CPU warning.
+fn graphite() -> Palette {
+    Palette {
+        tint: ui.Color.from_rgb(0x111214, 0.72)
+        text: ui.Color.from_rgb(0xf3f4f5, 1.0)
+        soft: ui.Color.from_rgb(0xd0d3d6, 1.0)
+        mark: ui.Color.from_rgb(0xaeb3b8, 1.0)
+        hairline: ui.Color.from_rgb(0xffffff, 0.1)
+        rim: ui.Color.from_rgb(0xffffff, 0.14)
+        chosen: ui.Color.from_rgb(0xe4e6e8, 1.0)
+        on_chosen: ui.Color.from_rgb(0x16181a, 1.0)
+        ..Palette.of(.Black)
     }
 }
 
@@ -79,12 +114,14 @@ pub fn Palette.ink(p: Palette, load: f32) -> Ink {
     }
 }
 
-pub fn glass(g: bloodbar.state.Glass) -> ui.GlassKnobs {
+pub fn glass(g: bloodbar.state.Glass, layout: bloodbar.state.Layout) -> ui.GlassKnobs {
+    let pulse = layout is .Pulse
     ui.GlassKnobs {
         glass_opacity: 1.0
-        style: .Regular
-        corner_radius: RADIUS
-        appearance: if g is .Black { .Dark } else { .Light }
+        style: if pulse { .Clear } else { .Regular }
+        frost_opacity: if pulse { 0.54 } else { 0.0 }
+        corner_radius: if layout is .Compact { COMPACT_RADIUS } else { RADIUS }
+        appearance: if g is .Rose { .Light } else { .Dark }
         ..ui.GlassKnobs.off()
     }
 }

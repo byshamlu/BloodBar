@@ -4,6 +4,8 @@ namespace bloodbar.prefs
 pub extern service Prefs {
     fn get(key: std.ffi.CStr, fallback: bool) -> bool = "bb_pref_get"
     fn set(key: std.ffi.CStr, value: bool) = "bb_pref_set"
+    fn get_number(key: std.ffi.CStr, fallback: i64) -> i64 = "bb_pref_get_number"
+    fn set_number(key: std.ffi.CStr, value: i64) = "bb_pref_set_number"
 }
 
 pub fn load() -> bloodbar.state.MenuBar needs { Prefs } {
@@ -20,8 +22,42 @@ pub fn save(m: bloodbar.state.MenuBar) needs { Prefs } {
     Prefs.set(c"menuBarShowsNetwork", m.network)
 }
 
-pub fn load_glass() -> bloodbar.state.Glass needs { Prefs } {
+pub fn load_glass(layout: bloodbar.state.Layout) -> bloodbar.state.Glass needs { Prefs } {
+    if layout is .Pulse || layout is .Frost { return if Prefs.get(c"pulseDark", true) { .Black } else { .Rose } }
+    if Prefs.get(c"panelGlassIsGraphite", false) { return .Graphite }
     if Prefs.get(c"panelGlassIsBlack", false) { .Black } else { .Rose }
 }
 
-pub fn save_glass(g: bloodbar.state.Glass) needs { Prefs } { Prefs.set(c"panelGlassIsBlack", g is .Black) }
+pub fn save_glass(g: bloodbar.state.Glass, layout: bloodbar.state.Layout) needs { Prefs } {
+    if layout is .Pulse || layout is .Frost { Prefs.set(c"pulseDark", g is .Black) }
+    else {
+        Prefs.set(c"panelGlassIsBlack", g is .Black)
+        Prefs.set(c"panelGlassIsGraphite", g is .Graphite)
+    }
+}
+
+/// The keys of an alert's switch and limit.
+fn alert_keys(kind: bloodbar.alerts.Kind) -> (std.ffi.CStr, std.ffi.CStr) {
+    match kind {
+        .Cpu => (c"alertCPU", c"alertCPULimit")
+        .Memory => (c"alertMemory", c"alertMemoryLimit")
+        .Disk => (c"alertDisk", c"alertDiskLimit")
+    }
+}
+
+pub fn load_alerts() -> bloodbar.alerts.Rules needs { Prefs } {
+    let rules = bloodbar.alerts.Rules {}
+    for kind in bloodbar.alerts.KINDS {
+        let (on, limit) = alert_keys(kind)
+        let start = rules.of(kind)
+        let saved = std.num.clamp(Prefs.get_number(limit, start.limit.to_i64()), kind.lowest().to_i64(), kind.highest().to_i64())
+        rules.set(kind, bloodbar.alerts.Rule { on: Prefs.get(on, start.on), limit: saved.to_u32() })
+    }
+    rules
+}
+
+pub fn save_alert(kind: bloodbar.alerts.Kind, rule: bloodbar.alerts.Rule) needs { Prefs } {
+    let (on, limit) = alert_keys(kind)
+    Prefs.set(on, rule.on)
+    Prefs.set_number(limit, rule.limit.to_i64())
+}

@@ -22,14 +22,41 @@ Apple Silicon bir Mac, Xcode Command Line Tools ve Blood 0.0.27 gerekir.
 open build/BloodBar.app
 ```
 
+### Geniş prototip
+
+BloodBarWide açıldığında iki sütunlu panel görünür. CPU grafiği, ortalama ve tepe değerleri için 30 saniye veya 2 dakika seçin. Sağdaki çubuklar en çok bellek kullanan beş uygulamanın toplam RAM içindeki payını gösterir. Standart uygulamayla menü çubuğu ve tema tercihlerini paylaşır.
+
+```sh
+./packaging/build.sh --wide
+open build/BloodBarWide.app
+```
+
+### Pulse
+
+Kartlar CPU, bellek ve ağ hızlarını bir önceki ölçümle karşılaştırır. Disk, pil ve uygulamalar için Details düğmesini kullanın. [Önizleme](design/pulse.svg)
+
+```sh
+./packaging/build.sh --pulse
+open build/BloodBarPulse.app
+```
+
+### Glass tasarımı
+
+Sistem camı üzerinde CPU geçmişini, bellek ve disk kullanımını gösterir. Settings içinden açık veya koyu cam seçebilirsiniz. [Örnek verilerle önizleme](design/glass.svg).
+
+```sh
+./packaging/build.sh --glass
+open build/BloodBarGlass.app
+```
+
 Kendi Mac'inizde derlediğiniz uygulama uyarı vermeden açılır.
 
 - **Sol tık:** Paneli açar veya kapatır. `Esc` ve başka bir yere tıklamak da kapatır.
-- **Sağ tık:** Ayarlar ve Çıkış menüsünü açar.
+- **Sağ tık:** Settings ve Quit menüsünü açar.
 
-Arayüz, macOS'un tercih edilen diller listesindeki ilk desteklenen dilde açılır (Türkçe veya İngilizce). Hiçbiri yoksa İngilizce kullanılır. Panelin camı Ayarlar'dan Gül veya Siyah seçilir; sistem temasını izlemez. macOS'ta "Hareketi azalt" açıksa kan animasyonu durur.
+Arayüz İngilizcedir. Panelin camı Settings'ten Rose veya Black seçilir; sistem temasını izlemez. macOS'ta "Hareketi azalt" açıksa kan animasyonu durur.
 
-Menü çubuğunda ağ hızı kısa yazılır: `↓820K` saniyede 820 KB, `↓4,2M` saniyede 4,2 MB demektir. Yine de sığmazsa gizlenir ve yalnızca panelde görünür. Yer açmak için Ayarlar'dan CPU veya belleği kapatın.
+Menü çubuğunda ağ hızı kısa yazılır: `↓820K` saniyede 820 KB, `↓4.2M` saniyede 4,2 MB demektir. Yine de sığmazsa gizlenir ve yalnızca panelde görünür. Yer açmak için Settings'ten CPU veya belleği kapatın.
 
 ## Denetimler
 

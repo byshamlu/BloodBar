@@ -1,0 +1,98 @@
+/// Warnings about a busy CPU, full memory and a full disk. Each fires once and waits for the
+/// reading to return to normal before it can fire again.
+namespace bloodbar.alerts
+
+/// Five minutes of readings above the limit, one every two seconds. Short peaks are normal.
+pub const CPU_READINGS: u32 = 150
+const GB: u64 = 1000000000
+
+@derive(Copy, Eq, Show)
+pub enum Kind { Cpu, Memory, Disk }
+
+pub const KINDS: [Kind; 3] = [.Cpu, .Memory, .Disk]
+
+@derive(Copy, Eq, Show)
+pub struct Rule {
+    pub on: bool = true
+    /// Percent used, or GB left for the disk.
+    pub limit: u32
+}
+
+@derive(Copy, Eq, Show)
+pub struct Rules {
+    pub cpu: Rule = Rule { limit: 90 }
+    pub memory: Rule = Rule { limit: 90 }
+    pub disk: Rule = Rule { limit: 10 }
+}
+
+pub fn Rules.of(r: Rules, kind: Kind) -> Rule {
+    match kind { .Cpu => r.cpu, .Memory => r.memory, .Disk => r.disk }
+}
+
+pub fn Rules.set(mut r: Rules, kind: Kind, rule: Rule) {
+    match kind { .Cpu => r.cpu = rule, .Memory => r.memory = rule, .Disk => r.disk = rule }
+}
+
+const STEP: u32 = 5
+
+pub fn Kind.lowest(k: Kind) -> u32 { if k is .Disk { 5 } else { 50 } }
+
+pub fn Kind.highest(_k: Kind) -> u32 { 100 }
+
+/// The rule with its limit one step up or down, inside the kind's range.
+pub fn Rule.moved(r: Rule, kind: Kind, up: bool) -> Rule {
+    let limit = if up { r.limit + STEP } else { r.limit - std.num.min(STEP, r.limit) }
+    Rule { limit: std.num.clamp(limit, kind.lowest(), kind.highest()), ..r }
+}
+
+/// What has already been reported, and how many readings in a row the CPU was busy.
+@derive(Copy, Eq, Show)
+pub struct Watch {
+    busy: u32 = 0
+    cpu_told: bool = false
+    memory_told: bool = false
+    disk_told: bool = false
+}
+
+/// Whether to report this reading. `normal` allows the next report, and lies a little inside the
+/// limit so that a reading wavering around it isn't reported over and over.
+fn first(mut told: bool, over: bool, normal: bool) -> bool {
+    let fire = over && !told
+    if over { told = true } else if normal { told = false }
+    fire
+}
+
+/// True when the CPU has just been busy for too long.
+pub fn Watch.cpu(mut w: Watch, rule: Rule, share: Option<f64>) -> bool {
+    let .Some(x) = share else { return false }
+    let over = rule.on && above(x, rule.limit)
+    w.busy = if over { std.num.min(w.busy + 1, CPU_READINGS) } else { 0 }
+    first(mut w.cpu_told, w.busy == CPU_READINGS, !over)
+}
+
+pub fn Watch.memory(mut w: Watch, rule: Rule, usage: Option<bloodbar.memory.Usage>) -> bool {
+    let .Some(u) = usage else { return false }
+    let x = u.fraction()
+    first(mut w.memory_told, rule.on && above(x, rule.limit), !rule.on || !above(x, rule.limit - 3))
+}
+
+pub fn Watch.disk(mut w: Watch, rule: Rule, usage: Option<bloodbar.memory.Usage>) -> bool {
+    let .Some(u) = usage else { return false }
+    let left = u.total - std.num.min(u.used, u.total)
+    let limit = rule.limit.to_u64() * GB
+    first(mut w.disk_told, rule.on && left < limit, !rule.on || left >= limit + GB)
+}
+
+fn above(share: f64, limit: u32) -> bool { share * 100.0 >= limit.to_f64() }
+
+/// The notification's title and text. `app` is the one using the most memory.
+pub fn message(kind: Kind, limit: u32, app: Option<bloodbar.apps.App>) -> (str, str) {
+    match kind {
+        .Cpu => ("CPU is high", "Above $limit% for 5 minutes.")
+        .Memory => {
+            let who = if app is .Some(a) { " ${a.name} is using the most, ${bloodbar.format.app_memory(a.bytes)}." } else { "" }
+            ("Memory is almost full", "Above $limit%.$who")
+        }
+        .Disk => ("Disk is almost full", "Less than $limit GB left.")
+    }
+}

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="646" viewBox="0 0 720 646">
+<title>BloodBar Glass • Dark appearance • Sample readings</title>
+<defs>
+ <linearGradient id="sky" x2=".9" y2="1"><stop stop-color="#8299ca"/><stop offset=".4" stop-color="#393763"/><stop offset="1" stop-color="#140f23"/></linearGradient>
+ <linearGradient id="silk" x2=".8" y2=".4"><stop stop-color="#fdd2bf"/><stop offset=".35" stop-color="#f28e99"/><stop offset=".7" stop-color="#b65385"/><stop offset="1" stop-color="#392444"/></linearGradient>
+ <linearGradient id="blue" x2=".3" y2=".7"><stop stop-color="#a6bffe"/><stop offset=".25" stop-color="#7587c6"/><stop offset=".6" stop-color="#3c477f"/><stop offset="1" stop-color="#17172f"/></linearGradient>
+ <linearGradient id="edge" x2=".6" y2="1"><stop stop-color="white" stop-opacity=".75"/><stop offset=".35" stop-color="white" stop-opacity=".22"/><stop offset=".7" stop-color="white" stop-opacity=".17"/><stop offset="1" stop-color="white" stop-opacity=".46"/></linearGradient>
+ <linearGradient id="frost" x2=".6" y2="1"><stop stop-color="#ffffff" stop-opacity=".19"/><stop offset="1" stop-color="#ffffff" stop-opacity=".065"/></linearGradient>
+ <linearGradient id="fill" x2="0" y2="1"><stop stop-color="#ff718b" stop-opacity=".45"/><stop offset="1" stop-color="#ff718b" stop-opacity="0"/></linearGradient>
+ <filter id="blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="28"/></filter>
+ <clipPath id="clip"><rect x="72" y="68" width="576" height="510" rx="20"/></clipPath>
+ <g id="wall">
+  <rect x="-100" y="-100" width="920" height="846" fill="url(#sky)"/>
+  <path d="M-100 70Q250 326 520 -100H820V650H-100Z" fill="url(#silk)"/>
+  <path d="M-100 555C110 393 380 552 550 130Q630 -34 820 -42V750H-100Z" fill="url(#blue)"/>
+  <path d="M-100 621C170 450 499 722 702 183L820 105V750H-100Z" fill="url(#blue)"/>
+  <path d="M140 750Q540 570 820 630V750" fill="url(#silk)"/>
+ </g>
+</defs>
+<use href="#wall"/>
+<rect x="66" y="88" width="588" height="520" rx="32" filter="url(#blur)" fill="#05081e" opacity=".58"/>
+<g clip-path="url(#clip)"><use href="#wall" filter="url(#blur)"/><rect width="720" height="646" fill="#070b19" opacity=".61"/></g>
+<g transform="translate(72 68)" font-family="-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif" fill="#f7f8fc" font-size="12">
+<rect width="576" height="510" rx="20" stroke="url(#edge)" stroke-width="1.4" fill="none"/>
+<path d="M26 33h6l4-9 5 18 5-9h6" stroke="#ff718b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="62" y="39" font-size="16" font-weight="600">BloodBar</text>
+<g fill="none" stroke="#f3f4fa" stroke-width="1.55" stroke-linecap="round">
+ <g transform="translate(467 33)"><circle r="6.1"/><circle r="2.2"/><path d="M0-6v-2M0 6v2M6 0h2M-6 0h-2M4 4l1.6 1.6M-4-4l-1.6-1.6M-4 4l-1.6 1.6M4-4l1.6-1.6"/></g>
+ <path d="M500 28a6.8 6.8 0 1 0 7 0M503.5 25v7M534 28l10 10m0-10-10 10"/>
+</g>
+<text x="24" y="108" font-size="46" letter-spacing="-1.6">28%</text>
+<text x="139" y="88" font-size="13" font-weight="600">CPU usage</text>
+<text x="139" y="108" fill="#e0e4ed">Avg 30%   ·   Peak 84%</text>
+<rect x="446" y="76" width="106" height="32" rx="16" fill="white" opacity=".10"/>
+<rect x="499" y="79" width="50" height="26" rx="13" fill="url(#frost)" stroke="url(#edge)" stroke-width=".8"/>
+<text x="472" y="96" text-anchor="middle">30s</text><text x="524" y="96" text-anchor="middle" font-weight="600">2m</text>
+<path d="M24 143h528M24 170h528M24 197h528M24 224h528M24 328h528M300 343v149M330 426h222" stroke="white" stroke-opacity=".15" stroke-width=".8"/>
+<path d="M31 212.7C34.7 212.7 36.0 208.6 39.7 208.6C43.4 208.6 44.7 205.4 48.4 205.4C52.1 205.4 53.4 211.8 57.1 211.8C60.8 211.8 62.1 209.4 65.8 209.4C69.6 209.4 70.9 203.8 74.6 203.8C78.3 203.8 79.6 196.5 83.3 196.5C87.0 196.5 88.3 184.3 92.0 184.3C95.7 184.3 97.0 199.7 100.7 199.7C104.4 199.7 105.7 201.3 109.4 201.3C113.1 201.3 114.4 204.6 118.1 204.6C121.8 204.6 123.1 203.8 126.8 203.8C130.5 203.8 131.8 207.0 135.5 207.0C139.3 207.0 140.6 202.1 144.3 202.1C148.0 202.1 149.3 208.6 153.0 208.6C156.7 208.6 158.0 210.2 161.7 210.2C165.4 210.2 166.7 209.4 170.4 209.4C174.1 209.4 175.4 202.1 179.1 202.1C182.8 202.1 184.1 172.2 187.8 172.2C191.5 172.2 192.8 164.9 196.5 164.9C200.2 164.9 201.5 187.6 205.2 187.6C208.9 187.6 210.2 199.7 213.9 199.7C217.7 199.7 219.0 198.1 222.7 198.1C226.4 198.1 227.7 206.2 231.4 206.2C235.1 206.2 236.4 204.6 240.1 204.6C243.8 204.6 245.1 211.0 248.8 211.0C252.5 211.0 253.8 207.8 257.5 207.8C261.2 207.8 262.5 207.0 266.2 207.0C269.9 207.0 271.2 209.4 274.9 209.4C278.6 209.4 279.9 206.2 283.6 206.2C287.4 206.2 288.7 200.5 292.4 200.5C296.1 200.5 297.4 202.9 301.1 202.9C304.8 202.9 306.1 206.2 309.8 206.2C313.5 206.2 314.8 210.2 318.5 210.2C322.2 210.2 323.5 202.9 327.2 202.9C330.9 202.9 332.2 192.4 335.9 192.4C339.6 192.4 340.9 198.1 344.6 198.1C348.3 198.1 349.6 202.1 353.3 202.1C357.1 202.1 358.4 195.7 362.1 195.7C365.8 195.7 367.1 193.2 370.8 193.2C374.5 193.2 375.8 184.3 379.5 184.3C383.2 184.3 384.5 156.0 388.2 156.0C391.9 156.0 393.2 168.9 396.9 168.9C400.6 168.9 401.9 191.6 405.6 191.6C409.3 191.6 410.6 198.9 414.3 198.9C418.0 198.9 419.3 197.3 423.0 197.3C426.7 197.3 428.0 202.9 431.7 202.9C435.5 202.9 436.8 204.6 440.5 204.6C444.2 204.6 445.5 195.7 449.2 195.7C452.9 195.7 454.2 209.4 457.9 209.4C461.6 209.4 462.9 206.2 466.6 206.2C470.3 206.2 471.6 210.2 475.3 210.2C479.0 210.2 480.3 203.8 484.0 203.8C487.7 203.8 489.0 207.8 492.7 207.8C496.4 207.8 497.7 202.1 501.4 202.1C505.2 202.1 506.5 202.9 510.2 202.9C513.9 202.9 515.2 189.2 518.9 189.2C522.6 189.2 523.9 181.9 527.6 181.9C531.3 181.9 532.6 196.5 536.3 196.5C540.0 196.5 541.3 201.3 545.0 201.3V232H31Z" fill="url(#fill)"/>
+<path d="M31 212.7C34.7 212.7 36.0 208.6 39.7 208.6C43.4 208.6 44.7 205.4 48.4 205.4C52.1 205.4 53.4 211.8 57.1 211.8C60.8 211.8 62.1 209.4 65.8 209.4C69.6 209.4 70.9 203.8 74.6 203.8C78.3 203.8 79.6 196.5 83.3 196.5C87.0 196.5 88.3 184.3 92.0 184.3C95.7 184.3 97.0 199.7 100.7 199.7C104.4 199.7 105.7 201.3 109.4 201.3C113.1 201.3 114.4 204.6 118.1 204.6C121.8 204.6 123.1 203.8 126.8 203.8C130.5 203.8 131.8 207.0 135.5 207.0C139.3 207.0 140.6 202.1 144.3 202.1C148.0 202.1 149.3 208.6 153.0 208.6C156.7 208.6 158.0 210.2 161.7 210.2C165.4 210.2 166.7 209.4 170.4 209.4C174.1 209.4 175.4 202.1 179.1 202.1C182.8 202.1 184.1 172.2 187.8 172.2C191.5 172.2 192.8 164.9 196.5 164.9C200.2 164.9 201.5 187.6 205.2 187.6C208.9 187.6 210.2 199.7 213.9 199.7C217.7 199.7 219.0 198.1 222.7 198.1C226.4 198.1 227.7 206.2 231.4 206.2C235.1 206.2 236.4 204.6 240.1 204.6C243.8 204.6 245.1 211.0 248.8 211.0C252.5 211.0 253.8 207.8 257.5 207.8C261.2 207.8 262.5 207.0 266.2 207.0C269.9 207.0 271.2 209.4 274.9 209.4C278.6 209.4 279.9 206.2 283.6 206.2C287.4 206.2 288.7 200.5 292.4 200.5C296.1 200.5 297.4 202.9 301.1 202.9C304.8 202.9 306.1 206.2 309.8 206.2C313.5 206.2 314.8 210.2 318.5 210.2C322.2 210.2 323.5 202.9 327.2 202.9C330.9 202.9 332.2 192.4 335.9 192.4C339.6 192.4 340.9 198.1 344.6 198.1C348.3 198.1 349.6 202.1 353.3 202.1C357.1 202.1 358.4 195.7 362.1 195.7C365.8 195.7 367.1 193.2 370.8 193.2C374.5 193.2 375.8 184.3 379.5 184.3C383.2 184.3 384.5 156.0 388.2 156.0C391.9 156.0 393.2 168.9 396.9 168.9C400.6 168.9 401.9 191.6 405.6 191.6C409.3 191.6 410.6 198.9 414.3 198.9C418.0 198.9 419.3 197.3 423.0 197.3C426.7 197.3 428.0 202.9 431.7 202.9C435.5 202.9 436.8 204.6 440.5 204.6C444.2 204.6 445.5 195.7 449.2 195.7C452.9 195.7 454.2 209.4 457.9 209.4C461.6 209.4 462.9 206.2 466.6 206.2C470.3 206.2 471.6 210.2 475.3 210.2C479.0 210.2 480.3 203.8 484.0 203.8C487.7 203.8 489.0 207.8 492.7 207.8C496.4 207.8 497.7 202.1 501.4 202.1C505.2 202.1 506.5 202.9 510.2 202.9C513.9 202.9 515.2 189.2 518.9 189.2C522.6 189.2 523.9 181.9 527.6 181.9C531.3 181.9 532.6 196.5 536.3 196.5C540.0 196.5 541.3 201.3 545.0 201.3" stroke="#ff718b" stroke-width="2" fill="none"/>
+<circle cx="545" cy="201.32" r="7" fill="#ff718b" opacity=".28"/><circle cx="545" cy="201.32" r="4" fill="white" stroke="#ff718b" stroke-width="2"/>
+<g transform="translate(24 246)"><rect width="258" height="68" rx="15" fill="url(#frost)" stroke="url(#edge)" stroke-width=".8"/>
+<text x="16" y="29" font-size="13" font-weight="600">Memory</text><text x="242" y="29" text-anchor="end" fill="#e0e4ed">9.9/16 GB</text>
+<path d="M19 46h220" stroke="white" stroke-width="5" stroke-linecap="round" opacity=".16"/><path d="M19 46h136.18" stroke="white" stroke-width="5" stroke-linecap="round" opacity=".84"/></g>
+<g transform="translate(294 246)"><rect width="258" height="68" rx="15" fill="url(#frost)" stroke="url(#edge)" stroke-width=".8"/>
+<text x="16" y="29" font-size="13" font-weight="600">Storage</text><text x="242" y="29" text-anchor="end" fill="#e0e4ed">374/512 GB</text>
+<path d="M19 46h220" stroke="white" stroke-width="5" stroke-linecap="round" opacity=".16"/><path d="M19 46h160.6" stroke="white" stroke-width="5" stroke-linecap="round" opacity=".84"/></g>
+<text x="24" y="355" font-size="13" font-weight="600">Top apps by memory</text>
+<text x="330" y="355" font-size="13" font-weight="600">Network</text>
+<text x="24" y="382" fill="#e0e4ed">Safari</text><text x="282" y="382" text-anchor="end" font-weight="600">2.8 GB</text>
+<text x="24" y="408" fill="#e0e4ed">Xcode</text><text x="282" y="408" text-anchor="end" font-weight="600">2.1 GB</text>
+<text x="24" y="434" fill="#e0e4ed">Figma</text><text x="282" y="434" text-anchor="end" font-weight="600">1.4 GB</text>
+<text x="24" y="460" fill="#e0e4ed">Music</text><text x="282" y="460" text-anchor="end" font-weight="600">727 MB</text>
+<text x="24" y="486" fill="#e0e4ed">Finder</text><text x="282" y="486" text-anchor="end" font-weight="600">461 MB</text>
+<text x="330" y="382" fill="#e0e4ed">Download</text><text x="552" y="382" text-anchor="end" font-weight="600">↓ 12.4 MB/s</text>
+<text x="330" y="408" fill="#e0e4ed">Upload</text><text x="552" y="408" text-anchor="end" font-weight="600">↑ 820 KB/s</text>
+<text x="330" y="452" fill="#e0e4ed">On battery</text><text x="552" y="452" text-anchor="end" font-weight="600">86%</text>
+<text x="330" y="478" fill="#e0e4ed">Battery health</text><text x="552" y="478" text-anchor="end" font-weight="600">97%</text>
+</g></svg>

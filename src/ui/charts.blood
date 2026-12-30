@@ -60,10 +60,7 @@ pub fn vessel(mut v: ui.View<bloodbar.state.Msg>, s: bloodbar.state.State, p: bl
         let glass = v.style(ui.Style { radius: CORNER, bg: .Some(p.pane), border_w: 1.0, border: .Some(p.rim) })
         v.rect("glass", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: bloodbar.blood.VESSEL_H }, style: glass })
         v.canvas_static("back", size) { mut c =>
-            for q in 1..4u64 {
-                let y = bloodbar.blood.VESSEL_H * q.to_f32() / 4.0
-                c.line(pt(1.0, y), pt(w - 1.0, y), flat(1.0, p.hairline))
-            }
+            c.line(pt(1.0, bloodbar.blood.VESSEL_H * 0.5), pt(w - 1.0, bloodbar.blood.VESSEL_H * 0.5), flat(1.0, p.hairline))
             fill(mut c, f, s.cpu_history, 4.0, ink.depth.scale_alpha(0.3), ink.depth.scale_alpha(0.3))
         }
         v.canvas_static("blood", size) { mut c =>
@@ -118,8 +115,8 @@ fn tube(mut c: ui.canvas.Ctx, y: f32, h: f32, share: f32, wobble: f32, p: bloodb
     let r = h * 0.5
     let end = if share > 0.0 { std.num.clamp(w * share + wobble, h, w) } else { 0.0 }
     // Strokes draw over triangles, so the rules stop where the blood starts.
-    let x = 1.5
-    while x < w {
+    let x: f32 = 1.5
+    while x + 1.5 < w {
         let short = cut(x, w, r)
         if x > end + 1.5 { c.line(pt(x, y + short), pt(x, y + h - short), flat(3.0, p.hairline)) }
         x += TICK
@@ -145,6 +142,125 @@ fn slice_x(i: u64, end: f32, r: f32) -> f32 {
 
 /// A still tube for a share that rarely changes.
 pub fn gauge(mut v: ui.View<bloodbar.state.Msg>, key: str, share: f64, p: bloodbar.theme.Palette) {
-    let size = ui.Size.new(bloodbar.blood.WIDTH, 8.0)
+    let size = ui.Size.new(bloodbar.blood.WIDTH, 6.0)
     v.canvas_static(key, size) { mut c => tube(mut c, 0.0, size.h, share.to_f32(), 0.0, p, p.ink(0.0)) }
+}
+
+/// The track and knob of a switch.
+pub fn switch(mut v: ui.View<bloodbar.state.Msg>, w: f32, on: bool, p: bloodbar.theme.Palette) {
+    v.canvas_static("switch", ui.Size.new(w, 20.0)) { mut c =>
+        c.line(pt(10.0, 10.0), pt(w - 10.0, 10.0), round(20.0, if on { p.chosen } else { p.hairline }))
+        let x = if on { w - 10.0 } else { 10.0 }
+        c.line(pt(x, 10.0), pt(x, 10.1), round(16.0, if on { p.on_chosen } else { ui.Color.from_rgb(0xffffff, 1.0) }))
+    }
+}
+
+/// A slanted band of light between two shares of the way across the panel's diagonal.
+fn band(mut c: ui.canvas.Ctx, size: ui.Size, from: f32, to: f32, start: ui.Color, end: ui.Color) {
+    let across = size.w + size.h * 0.53
+    let down = across / 0.53
+    let (a, b) = (pt(across * from, 0.0), pt(across * to, 0.0))
+    let (low_a, low_b) = (pt(0.0, down * from), pt(0.0, down * to))
+    c.tri(a, b, low_a, start, end, start, INNER)
+    c.tri(b, low_b, low_a, end, end, start, ALL_INNER)
+}
+
+/// Light on the panel's glass: slanted bands across it and a bright edge all around.
+pub fn pane_light(mut v: ui.View<bloodbar.state.Msg>, size: ui.Size, r: f32, p: bloodbar.theme.Palette) {
+    let none = p.sheen.scale_alpha(0.0)
+    v.canvas_static("light", size) { mut c =>
+        band(mut c, size, 0.16, 0.23, none, p.sheen)
+        band(mut c, size, 0.23, 0.38, p.sheen, p.sheen.scale_alpha(0.4))
+        band(mut c, size, 0.435, 0.5, p.sheen.scale_alpha(0.6), none)
+    }
+    let edge = v.style(ui.Style { radius: r, border_w: 1.0, border: .Some(p.edge) })
+    v.rect("edge", ui.Box { w: .Fixed { pt: size.w }, h: .Fixed { pt: size.h }, style: edge })
+}
+
+pub fn pulse_icon(mut v: ui.View<bloodbar.state.Msg>, ink: ui.Color) {
+    v.canvas_static("heartbeat", ui.Size.new(30.0, 24.0)) { mut c =>
+        let points = [pt(2.0, 12.0), pt(8.0, 12.0), pt(12.0, 3.0), pt(17.0, 21.0), pt(22.0, 12.0), pt(28.0, 12.0)]
+        for i in 0..5u64 { c.line(points[i], points[i + 1], round(2.6, ink)) }
+    }
+}
+
+/// Interpolate between readings without inventing peaks beyond the sampled values.
+pub fn trace(mut v: ui.View<bloodbar.state.Msg>, s: bloodbar.state.State, ink: ui.Color, grid: ui.Color) {
+    let n = s.flow.window_len()
+    let count = std.num.min(n, s.cpu_history.len())
+    let dx = 514.0 / (n - 1).to_f32()
+    v.canvas_static("trace", ui.Size.new(528.0, 96.0)) { mut c =>
+        for i in 0..4u64 {
+            let y = 7.0 + i.to_f32() * 27.0
+            c.line(pt(0.0, y), pt(528.0, y), flat(0.75, grid))
+        }
+        let last = pt(0.0, 0.0)
+        for i in 0..count {
+            let x = 521.0 - (count - 1 - i).to_f32() * dx
+            let y = 88.0 - s.cpu_history[s.cpu_history.len() - count + i].to_f32() * 81.0
+            if i > 0 {
+                let start = last
+                let steps: u64 = if s.flow.short { 10 } else { 4 }
+                for j in 0..steps {
+                    let t = (j + 1).to_f32() / steps.to_f32()
+                    let next = pt(start.x + dx * t, start.y + (y - start.y) * t * t * (3.0 - 2.0 * t))
+                    let a = ink.scale_alpha((96.0 - last.y) * 0.005)
+                    let b = ink.scale_alpha((96.0 - next.y) * 0.005)
+                    let clear = ink.scale_alpha(0.0)
+                    c.tri(last, next, pt(last.x, 96.0), a, b, clear, INNER)
+                    c.tri(next, pt(next.x, 96.0), pt(last.x, 96.0), b, clear, clear, ALL_INNER)
+                    c.line(last, next, round(2.0, ink))
+                    last = next
+                }
+            }
+            last = pt(x, y)
+        }
+        if count > 0 {
+            let end = last.translate(0.0, 0.1)
+            c.line(last, end, round(14.0, ink.scale_alpha(0.22)))
+            c.line(last, end, round(8.0, ink))
+            c.line(last, end, round(4.0, ui.Color.from_rgb(0xffffff, 1.0)))
+        }
+    }
+}
+
+/// The translucent vertical wash follows the rounded card edge.
+pub fn wash(mut v: ui.View<bloodbar.state.Msg>, width: f32, height: f32, blue: bool) {
+    let top = ui.Color.from_rgb(if blue { 0x163ed9 } else { 0xf2f7ff }, if blue { 0.78 } else { 0.14 })
+    let low = ui.Color.from_rgb(if blue { 0x0055cc } else { 0x829ceb }, if blue { 0.65 } else { 0.025 })
+    v.canvas_static("wash", ui.Size.new(width, height)) { mut c =>
+        let r: f32 = 26.0
+        for i in 0..(2 * CORNER_STEPS + 1) {
+            let a = slice_x(i, width, r)
+            let b = slice_x(i + 1, width, r)
+            let u = cut(a, width, r)
+            let z = cut(b, width, r)
+            c.tri(pt(a, u), pt(b, z), pt(a, height - u), top, top, low, INNER)
+            c.tri(pt(b, z), pt(b, height - z), pt(a, height - u), top, low, low, ALL_INNER)
+        }
+    }
+}
+
+pub fn metric_icon(mut v: ui.View<bloodbar.state.Msg>, key: str, ink: ui.Color) {
+    v.canvas_static("symbol", ui.Size.new(20.0, 20.0)) { mut c =>
+        let pen = round(1.8, ink)
+        if key == "cpu" || key == "ram" {
+            let y: f32 = if key == "cpu" { 4.0 } else { 6.0 }
+            let corners = [pt(3.0, y), pt(17.0, y), pt(17.0, 20.0 - y), pt(3.0, 20.0 - y), pt(3.0, y)]
+            for i in 0..4u64 { c.line(corners[i], corners[i + 1], pen) }
+            for i in 0..3u64 {
+                let x = 6.0 + 4.0 * i.to_f32()
+                c.line(pt(x, 20.0 - y), pt(x, 22.0 - y), pen)
+                if key == "cpu" { c.line(pt(x, y), pt(x, y - 2.0), pen) }
+                c.line(pt(x, 9.0), pt(x, 11.0), pen)
+            }
+        } else {
+            let d: f32 = if key == "down" { 1.0 } else { -1.0 }
+            let end = pt(10.0, 10.0 + d * 3.0)
+            c.line(pt(10.0, 10.0 - d * 8.0), end, pen)
+            c.line(end, end.translate(-4.0, -4.0 * d), pen)
+            c.line(end, end.translate(4.0, -4.0 * d), pen)
+            c.line(pt(3.0, 10.0 + d * 7.0), pt(17.0, 10.0 + d * 7.0), pen)
+        }
+    }
 }

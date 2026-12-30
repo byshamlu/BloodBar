@@ -2,11 +2,11 @@
 /// from the CPU vessel into the memory tube. Lengths are in points and times in seconds.
 namespace bloodbar.blood
 
-pub const WIDTH: f32 = 320.0
-pub const VESSEL_H: f32 = 92.0
+pub const WIDTH: f32 = 244.0
+pub const VESSEL_H: f32 = 78.0
 /// Top of the memory tube the drops land in.
-pub const TUBE_Y: f32 = 132.0
-pub const TUBE_H: f32 = 16.0
+pub const TUBE_Y: f32 = 118.0
+pub const TUBE_H: f32 = 13.0
 
 const CELLS: u64 = 81
 const MAX_STEP: f32 = 0.05
@@ -33,6 +33,7 @@ pub struct Splash {
 }
 
 pub struct Flow {
+    pub short: bool = false
     pub time: f32 = 0.0
     /// CPU use, eased so the color and drip rate don't jump.
     pub load: f32 = 0.0
@@ -63,6 +64,15 @@ pub fn Flow.poke(mut f: Flow, x: f32) {
     if cell > 0 && cell < CELLS - 1 { f.speed[cell] = std.num.min(f.speed[cell] + 26.0, 60.0) }
 }
 
+/// The surface dips and swings where a drop breaks free below it.
+fn Flow.tug(mut f: Flow, x: f32) {
+    let middle = (x / WIDTH * (CELLS - 1).to_f32()).to_i64()
+    for i in -4..5i64 {
+        let cell = middle + i
+        if cell > 0 && cell < CELLS.to_i64() - 1 { f.speed[cell.to_u64()] += 34.0 * std.f32.exp(0.0 - (i * i).to_f32() / 6.0) }
+    }
+}
+
 /// Moves everything on by `seconds`. `cpu` and `memory` are shares from 0 to 1.
 pub fn Flow.step(mut f: Flow, seconds: f32, cpu: f32, memory: f32) {
     let dt = std.num.clamp(seconds, 0.0, MAX_STEP)
@@ -74,7 +84,7 @@ pub fn Flow.step(mut f: Flow, seconds: f32, cpu: f32, memory: f32) {
     f.next_drop -= dt
     if f.next_drop <= 0.0 {
         let calm = 1.0 - std.num.clamp(f.load, 0.0, 1.0)
-        f.next_drop = (0.25 + 2.4 * calm * calm) * (0.6 + 0.8 * f.random())
+        f.next_drop = (0.2 + 1.25 * calm * calm) * (0.6 + 0.8 * f.random())
         f.hang(memory)
     }
     f.fall(dt)
@@ -82,8 +92,8 @@ pub fn Flow.step(mut f: Flow, seconds: f32, cpu: f32, memory: f32) {
 
 fn Flow.wave(mut f: Flow, dt: f32) {
     for i in 1..CELLS - 1 {
-        let pull = (f.ripple[i - 1] + f.ripple[i + 1] - 2.0 * f.ripple[i]) * 260.0
-        f.speed[i] += (pull - f.ripple[i] * 26.0 - f.speed[i] * 2.6) * dt
+        let pull = (f.ripple[i - 1] + f.ripple[i + 1] - 2.0 * f.ripple[i]) * 320.0
+        f.speed[i] += (pull - f.ripple[i] * 16.0 - f.speed[i] * 1.7) * dt
     }
     for i in 1..CELLS - 1 { f.ripple[i] += f.speed[i] * dt }
 }
@@ -110,6 +120,7 @@ fn Flow.fall(mut f: Flow, dt: f32) {
             let hanging = d.y - VESSEL_H
             d.y += (5.0 + hanging * 1.7) * dt
             d.free = hanging > 15.0 + 2.0 * d.r
+            if d.free { f.tug(d.x) }
         }
         if d.y < TUBE_Y { kept.push(d); continue }
         f.shake = 1.0
@@ -153,7 +164,8 @@ fn smooth(history: [f64], i: i64) -> f32 {
 /// the right edge.
 pub fn Flow.surface(f: Flow, history: [f64], x: f32) -> f32 {
     let last = (bloodbar.state.HISTORY_LEN - 1).to_f32()
-    let at = std.num.max(0.0, x / WIDTH * last - 1.0 + f.slide)
+    let start = (bloodbar.state.HISTORY_LEN - f.window_len()).to_f32()
+    let at = start + std.num.max(0.0, x / WIDTH * (last - start) - 1.0 + f.slide)
     let i = at.to_i64()
     let part = at - i.to_f32()
     let ease = part * part * (3.0 - 2.0 * part)
@@ -162,6 +174,11 @@ pub fn Flow.surface(f: Flow, history: [f64], x: f32) -> f32 {
     let c = std.num.min(cell.to_u64(), CELLS - 2)
     let side = cell - c.to_f32()
     let ripple = f.ripple[c] * (1.0 - side) + f.ripple[c + 1] * side
-    let sway = 1.1 * std.f32.sin(x * 0.05 + f.time * 1.6)
-    std.num.clamp(VESSEL_H - 4.0 - share * (VESSEL_H - 9.0) + ripple + sway, 3.0, VESSEL_H - 2.0)
+    // Two slow waves against each other, stronger while the CPU is busy.
+    let sway = (1.3 + 1.6 * f.load) * std.f32.sin(x * 0.034 + f.time * 1.25) + (0.7 + f.load) * std.f32.sin(x * 0.071 - f.time * 1.8)
+    std.num.clamp(VESSEL_H - 3.0 - share * (VESSEL_H - 8.0) + ripple + sway, 3.0, VESSEL_H - 3.0)
+}
+
+pub fn Flow.window_len(f: Flow) -> u64 {
+    if f.short { 15 } else { bloodbar.state.HISTORY_LEN }
 }

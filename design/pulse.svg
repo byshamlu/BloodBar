@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="680" viewBox="0 0 720 680">
+<title>BloodBar Pulse — sample readings on a blue wallpaper</title>
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#c3cbe4"/><stop offset=".48" stop-color="#424e90"/><stop offset="1" stop-color="#080e2c"/></linearGradient>
+<linearGradient id="silk" x2=".8" y2=".3"><stop stop-color="#7286c8"/><stop offset=".14" stop-color="#292b6c"/><stop offset=".44" stop-color="#090b2c"/><stop offset=".85" stop-color="#353481"/><stop offset="1" stop-color="#101538"/></linearGradient>
+<linearGradient id="cobalt" x2=".35" y2="1"><stop stop-color="#163ed9" stop-opacity=".78"/><stop offset=".53" stop-color="#1046df" stop-opacity=".73"/><stop offset="1" stop-color="#0055cc" stop-opacity=".65"/></linearGradient>
+<linearGradient id="edge" x2=".84" y2="1"><stop stop-color="#fff" stop-opacity=".86"/><stop offset=".54" stop-color="#ccdeff" stop-opacity=".18"/><stop offset="1" stop-color="#dae8ff" stop-opacity=".55"/></linearGradient>
+<linearGradient id="frost" x2=".4" y2="1"><stop stop-color="#f2f7ff" stop-opacity=".14"/><stop offset="1" stop-color="#829ceb" stop-opacity=".025"/></linearGradient>
+<linearGradient id="fill" x2="0" y2="1"><stop stop-color="#aacaff" stop-opacity=".4"/><stop offset="1" stop-color="#aacaff" stop-opacity="0"/></linearGradient>
+<filter id="b" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="12"/></filter>
+<clipPath id="panel"><rect x="56" y="56" width="608" height="568" rx="20"/></clipPath>
+<path id="petal" d="M0 0C-8-123-231-239-100-345Q-65-373-32-350C83-399 192-244 106-145Q80-104 0 0Z" fill="url(#silk)" stroke="#a9baff" stroke-opacity=".32" stroke-width="2"/>
+<g id="wall"><rect x="-90" y="-90" width="900" height="860" fill="url(#sky)"/>
+<g transform="translate(388 341)"><use href="#petal" transform="rotate(15) scale(.86 1.23)"/><use href="#petal" transform="rotate(87) scale(.82 1.15)"/><use href="#petal" transform="rotate(155) scale(.72 1.12)"/><use href="#petal" transform="rotate(218) scale(1.2 1.36)"/><use href="#petal" transform="rotate(286) scale(.94 1.24)"/></g></g>
+<linearGradient id="glint" x2="0" y2="1"><stop stop-color="#ffffff" stop-opacity=".22"/><stop offset=".07" stop-color="#ffffff" stop-opacity=".035"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".94" stop-color="#d2eaff" stop-opacity="0"/><stop offset="1" stop-color="#d2eaff" stop-opacity=".12"/></linearGradient>
+<filter id="shadow" x="-15%" y="-20%" width="130%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-opacity=".18"/></filter>
+</defs>
+<use href="#wall"/>
+<rect x="56" y="76" width="608" height="568" rx="24" fill="#04051e" opacity=".6" filter="url(#b)"/>
+<g clip-path="url(#panel)"><use href="#wall" filter="url(#b)"/><rect width="720" height="680" fill="#07163a" opacity=".31"/></g>
+<g transform="translate(56 56)" fill="#fafaff" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="15">
+<rect width="608" height="568" rx="20" fill="none" stroke="url(#edge)"/>
+<path d="M24 29h6l4-9 5 18 5-9h6" stroke="#aacaff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="60" y="35" font-size="17" font-weight="500">BloodBar Pulse</text>
+<rect x="406" y="16" width="66" height="26" rx="13" fill="white" opacity=".13"/>
+<text x="439" y="33" text-anchor="middle" font-size="12">Details</text>
+<g fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round">
+<g transform="translate(498 29)"><circle r="6.1"/><circle r="2.2"/><path d="M0-6v-2M0 6v2M6 0h2M-6 0h-2M4 4l1.6 1.6M-4-4l-1.6-1.6M-4 4l-1.6 1.6M4-4l1.6-1.6"/></g>
+<path d="M531 24a6.8 6.8 0 1 0 7 0M534.5 21v7M565 24l10 10m0-10-10 10"/></g>
+<g transform="translate(22 58)">
+<rect width="274" height="154" rx="26" fill="url(#cobalt)" filter="url(#shadow)"/><rect width="274" height="154" rx="26" fill="url(#glint)" stroke="url(#edge)" stroke-width="1.2"/>
+<path d="M3 4H17V16H3Z M6 2V4M10 2V4M14 2V4M6 16V18M10 16V18M14 16V18M6 9V11M10 9V11M14 9V11" transform="translate(22 19)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="50" y="35" font-size="18" font-weight="500">CPU</text>
+<text x="22" y="92" font-size="40" font-weight="600">28%</text>
+<circle cx="135" cy="77" r="17" fill="white" fill-opacity=".12" stroke="url(#edge)" stroke-width=".75"/><text x="135" y="83" text-anchor="middle" font-size="21">↓</text>
+<text x="22" y="132" opacity=".84">Previous: 34%</text></g>
+<g transform="translate(312 58)">
+<rect width="274" height="154" rx="26" fill="url(#frost)" filter="url(#shadow)"/><rect width="274" height="154" rx="26" fill="url(#glint)" stroke="url(#edge)" stroke-width="1.2"/>
+<path d="M3 6H17V14H3Z M6 14V16M10 14V16M14 14V16M6 9V11M10 9V11M14 9V11" transform="translate(22 19)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="50" y="35" font-size="18" font-weight="500">Memory</text>
+<text x="22" y="92" font-size="40" font-weight="600">62%</text>
+<circle cx="135" cy="77" r="17" fill="white" fill-opacity=".12" stroke="url(#edge)" stroke-width=".75"/><text x="135" y="83" text-anchor="middle" font-size="21">↑</text>
+<text x="22" y="132" opacity=".84">Previous: 59%</text></g>
+<g transform="translate(22 228)">
+<rect width="274" height="154" rx="26" fill="url(#frost)" filter="url(#shadow)"/><rect width="274" height="154" rx="26" fill="url(#glint)" stroke="url(#edge)" stroke-width="1.2"/>
+<path d="M10 2V13M6 9L10 13L14 9M3 17H17" transform="translate(22 19)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="50" y="35" font-size="18" font-weight="500">Download</text>
+<text x="22" y="87" font-size="26" font-weight="600">12.4 MB/s</text>
+<circle cx="167" cy="77" r="17" fill="white" fill-opacity=".12" stroke="url(#edge)" stroke-width=".75"/><text x="167" y="83" text-anchor="middle" font-size="21">↑</text>
+<text x="22" y="132" opacity=".84">Previous: 8.2 MB/s</text></g>
+<g transform="translate(312 228)">
+<rect width="274" height="154" rx="26" fill="url(#frost)" filter="url(#shadow)"/><rect width="274" height="154" rx="26" fill="url(#glint)" stroke="url(#edge)" stroke-width="1.2"/>
+<path d="M10 18V7M6 11L10 7L14 11M3 3H17" transform="translate(22 19)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="50" y="35" font-size="18" font-weight="500">Upload</text>
+<text x="22" y="87" font-size="26" font-weight="600">820 KB/s</text>
+<circle cx="160" cy="77" r="17" fill="white" fill-opacity=".12" stroke="url(#edge)" stroke-width=".75"/><text x="160" y="83" text-anchor="middle" font-size="21">↓</text>
+<text x="22" y="132" opacity=".84">Previous: 960 KB/s</text></g>
+<g transform="translate(22 398)">
+<rect width="564" height="154" rx="26" fill="url(#frost)" filter="url(#shadow)"/><rect width="564" height="154" rx="26" fill="url(#glint)" stroke="url(#edge)" stroke-width="1.2"/>
+<text x="18" y="32" font-size="17">CPU history</text>
+<text x="129" y="31" opacity=".86" font-size="12">Avg 30%   ·   Peak 84%</text>
+<rect x="498" y="13" width="47" height="26" rx="13" fill="url(#frost)" stroke="url(#edge)"/>
+<g font-size="12" text-anchor="middle"><text x="466" y="30">30s</text><text x="522" y="30">2m</text></g>
+<g transform="translate(-6 -90)"><path d="M24 143h528M24 170h528M24 197h528M24 224h528" stroke="white" stroke-opacity=".14"/>
+<path d="M31 212.7C34.7 212.7 36.0 208.6 39.7 208.6C43.4 208.6 44.7 205.4 48.4 205.4C52.1 205.4 53.4 211.8 57.1 211.8C60.8 211.8 62.1 209.4 65.8 209.4C69.6 209.4 70.9 203.8 74.6 203.8C78.3 203.8 79.6 196.5 83.3 196.5C87.0 196.5 88.3 184.3 92.0 184.3C95.7 184.3 97.0 199.7 100.7 199.7C104.4 199.7 105.7 201.3 109.4 201.3C113.1 201.3 114.4 204.6 118.1 204.6C121.8 204.6 123.1 203.8 126.8 203.8C130.5 203.8 131.8 207.0 135.5 207.0C139.3 207.0 140.6 202.1 144.3 202.1C148.0 202.1 149.3 208.6 153.0 208.6C156.7 208.6 158.0 210.2 161.7 210.2C165.4 210.2 166.7 209.4 170.4 209.4C174.1 209.4 175.4 202.1 179.1 202.1C182.8 202.1 184.1 172.2 187.8 172.2C191.5 172.2 192.8 164.9 196.5 164.9C200.2 164.9 201.5 187.6 205.2 187.6C208.9 187.6 210.2 199.7 213.9 199.7C217.7 199.7 219.0 198.1 222.7 198.1C226.4 198.1 227.7 206.2 231.4 206.2C235.1 206.2 236.4 204.6 240.1 204.6C243.8 204.6 245.1 211.0 248.8 211.0C252.5 211.0 253.8 207.8 257.5 207.8C261.2 207.8 262.5 207.0 266.2 207.0C269.9 207.0 271.2 209.4 274.9 209.4C278.6 209.4 279.9 206.2 283.6 206.2C287.4 206.2 288.7 200.5 292.4 200.5C296.1 200.5 297.4 202.9 301.1 202.9C304.8 202.9 306.1 206.2 309.8 206.2C313.5 206.2 314.8 210.2 318.5 210.2C322.2 210.2 323.5 202.9 327.2 202.9C330.9 202.9 332.2 192.4 335.9 192.4C339.6 192.4 340.9 198.1 344.6 198.1C348.3 198.1 349.6 202.1 353.3 202.1C357.1 202.1 358.4 195.7 362.1 195.7C365.8 195.7 367.1 193.2 370.8 193.2C374.5 193.2 375.8 184.3 379.5 184.3C383.2 184.3 384.5 156.0 388.2 156.0C391.9 156.0 393.2 168.9 396.9 168.9C400.6 168.9 401.9 191.6 405.6 191.6C409.3 191.6 410.6 198.9 414.3 198.9C418.0 198.9 419.3 197.3 423.0 197.3C426.7 197.3 428.0 202.9 431.7 202.9C435.5 202.9 436.8 204.6 440.5 204.6C444.2 204.6 445.5 195.7 449.2 195.7C452.9 195.7 454.2 209.4 457.9 209.4C461.6 209.4 462.9 206.2 466.6 206.2C470.3 206.2 471.6 210.2 475.3 210.2C479.0 210.2 480.3 203.8 484.0 203.8C487.7 203.8 489.0 207.8 492.7 207.8C496.4 207.8 497.7 202.1 501.4 202.1C505.2 202.1 506.5 202.9 510.2 202.9C513.9 202.9 515.2 189.2 518.9 189.2C522.6 189.2 523.9 181.9 527.6 181.9C531.3 181.9 532.6 196.5 536.3 196.5C540.0 196.5 541.3 201.3 545.0 201.3V232H31Z" fill="url(#fill)"/>
+<path d="M31 212.7C34.7 212.7 36.0 208.6 39.7 208.6C43.4 208.6 44.7 205.4 48.4 205.4C52.1 205.4 53.4 211.8 57.1 211.8C60.8 211.8 62.1 209.4 65.8 209.4C69.6 209.4 70.9 203.8 74.6 203.8C78.3 203.8 79.6 196.5 83.3 196.5C87.0 196.5 88.3 184.3 92.0 184.3C95.7 184.3 97.0 199.7 100.7 199.7C104.4 199.7 105.7 201.3 109.4 201.3C113.1 201.3 114.4 204.6 118.1 204.6C121.8 204.6 123.1 203.8 126.8 203.8C130.5 203.8 131.8 207.0 135.5 207.0C139.3 207.0 140.6 202.1 144.3 202.1C148.0 202.1 149.3 208.6 153.0 208.6C156.7 208.6 158.0 210.2 161.7 210.2C165.4 210.2 166.7 209.4 170.4 209.4C174.1 209.4 175.4 202.1 179.1 202.1C182.8 202.1 184.1 172.2 187.8 172.2C191.5 172.2 192.8 164.9 196.5 164.9C200.2 164.9 201.5 187.6 205.2 187.6C208.9 187.6 210.2 199.7 213.9 199.7C217.7 199.7 219.0 198.1 222.7 198.1C226.4 198.1 227.7 206.2 231.4 206.2C235.1 206.2 236.4 204.6 240.1 204.6C243.8 204.6 245.1 211.0 248.8 211.0C252.5 211.0 253.8 207.8 257.5 207.8C261.2 207.8 262.5 207.0 266.2 207.0C269.9 207.0 271.2 209.4 274.9 209.4C278.6 209.4 279.9 206.2 283.6 206.2C287.4 206.2 288.7 200.5 292.4 200.5C296.1 200.5 297.4 202.9 301.1 202.9C304.8 202.9 306.1 206.2 309.8 206.2C313.5 206.2 314.8 210.2 318.5 210.2C322.2 210.2 323.5 202.9 327.2 202.9C330.9 202.9 332.2 192.4 335.9 192.4C339.6 192.4 340.9 198.1 344.6 198.1C348.3 198.1 349.6 202.1 353.3 202.1C357.1 202.1 358.4 195.7 362.1 195.7C365.8 195.7 367.1 193.2 370.8 193.2C374.5 193.2 375.8 184.3 379.5 184.3C383.2 184.3 384.5 156.0 388.2 156.0C391.9 156.0 393.2 168.9 396.9 168.9C400.6 168.9 401.9 191.6 405.6 191.6C409.3 191.6 410.6 198.9 414.3 198.9C418.0 198.9 419.3 197.3 423.0 197.3C426.7 197.3 428.0 202.9 431.7 202.9C435.5 202.9 436.8 204.6 440.5 204.6C444.2 204.6 445.5 195.7 449.2 195.7C452.9 195.7 454.2 209.4 457.9 209.4C461.6 209.4 462.9 206.2 466.6 206.2C470.3 206.2 471.6 210.2 475.3 210.2C479.0 210.2 480.3 203.8 484.0 203.8C487.7 203.8 489.0 207.8 492.7 207.8C496.4 207.8 497.7 202.1 501.4 202.1C505.2 202.1 506.5 202.9 510.2 202.9C513.9 202.9 515.2 189.2 518.9 189.2C522.6 189.2 523.9 181.9 527.6 181.9C531.3 181.9 532.6 196.5 536.3 196.5C540.0 196.5 541.3 201.3 545.0 201.3" stroke="#aacaff" stroke-width="2" fill="none"/>
+<circle cx="545" cy="201.32" r="7" fill="#aacaff" opacity=".28"/><circle cx="545" cy="201.32" r="4" fill="white" stroke="#aacaff" stroke-width="2"/>
+</g></g></g></svg>

@@ -1,72 +1,55 @@
-/// Numbers the way the user's region writes them, which can differ from the interface language.
+/// Numbers as the app shows them.
 namespace bloodbar.format
 
-@derive(Eq, Show)
-pub struct NumberFormat {
-    pub decimal: str = "."
-    pub percent_prefix: str = ""
-    pub percent_suffix: str = "%"
-}
-
-/// Reads decimal separator, percent prefix and percent suffix. Anything else gives the default.
-pub fn NumberFormat.from_parts(parts: [str]) -> NumberFormat {
-    if parts.len() != 3 || parts[0].is_empty() { return NumberFormat {} }
-    NumberFormat {
-        decimal: parts[0].clone()
-        percent_prefix: parts[1].clone()
-        percent_suffix: parts[2].clone()
-    }
-}
-
-/// `0.123` as `12%`, or `%12` in Turkey.
-pub fn NumberFormat.percent(f: NumberFormat, fraction: f64) -> str {
+/// `0.123` as `12%`.
+pub fn percent(fraction: f64) -> str {
     let digits = std.text.fmt_f64_fixed(std.num.clamp(fraction, 0.0, 1.0) * 100.0, 0)
-    "${f.percent_prefix}$digits${f.percent_suffix}"
+    "$digits%"
 }
 
 /// Used and total memory as `10.2/16 GB`. Like macOS, it calls 1024³ bytes a GB.
-pub fn NumberFormat.memory(f: NumberFormat, u: bloodbar.memory.Usage) -> str {
+pub fn memory(u: bloodbar.memory.Usage) -> str {
     let gb: f64 = 1073741824.0
-    let used = std.text.fmt_f64_fixed(u.used.to_f64() / gb, 1).replace(".", f.decimal)
+    let used = std.text.fmt_f64_fixed(u.used.to_f64() / gb, 1)
     let total = std.text.fmt_f64_fixed(u.total.to_f64() / gb, 0)
     "$used/$total GB"
 }
 
 /// A mark on the memory scale: `4`, or `4.5` when a quarter isn't whole.
-pub fn NumberFormat.memory_mark(f: NumberFormat, bytes: u64) -> str {
+pub fn memory_mark(bytes: u64) -> str {
     let whole = bytes % 1073741824 == 0
-    f.number(bytes.to_f64() / 1073741824.0, if whole { 0 } else { 1 })
+    number(bytes.to_f64() / 1073741824.0, if whole { 0 } else { 1 })
 }
 
 /// Used and total disk space as `368/512 GB`. Like macOS, it calls 1000³ bytes a GB here.
-pub fn NumberFormat.disk(f: NumberFormat, u: bloodbar.memory.Usage) -> str {
+pub fn disk(u: bloodbar.memory.Usage) -> str {
     let gb: f64 = 1000000000.0
-    "${f.number(u.used.to_f64() / gb, 0)}/${f.number(u.total.to_f64() / gb, 0)} GB"
+    "${number(u.used.to_f64() / gb, 0)}/${number(u.total.to_f64() / gb, 0)} GB"
 }
 
 /// An app's memory as `820 MB` or `1.2 GB`, in the 1024-based units of Activity Monitor.
-pub fn NumberFormat.app_memory(f: NumberFormat, bytes: u64) -> str {
+pub fn app_memory(bytes: u64) -> str {
     let mb = bytes.to_f64() / 1048576.0
-    if mb < 1023.5 { "${f.number(mb, 0)} MB" } else { "${f.number(mb / 1024.0, 1)} GB" }
+    if mb < 1023.5 { "${number(mb, 0)} MB" } else { "${number(mb / 1024.0, 1)} GB" }
 }
 
 /// A network speed as `820 KB/s` or `4.2 MB/s`, 1000-based like Activity Monitor.
-pub fn NumberFormat.speed(f: NumberFormat, bytes_per_second: f64) -> str {
+pub fn speed(bytes_per_second: f64) -> str {
     let kb = bytes_per_second / 1000.0
-    if kb < 999.5 { return "${f.number(kb, 0)} KB/s" }
+    if kb < 999.5 { return "${number(kb, 0)} KB/s" }
     let mb = kb / 1000.0
-    "${f.number(mb, if mb < 99.95 { 1 } else { 0 })} MB/s"
+    "${number(mb, if mb < 99.95 { 1 } else { 0 })} MB/s"
 }
 
 /// A network speed for the menu bar, where `4.2 MB/s` is too wide: `820K`, `4.2M`, `125M` or `1.2G`.
-pub fn NumberFormat.short_speed(f: NumberFormat, bytes_per_second: f64) -> str {
+pub fn short_speed(bytes_per_second: f64) -> str {
     let kb = bytes_per_second / 1000.0
-    if kb < 999.5 { return "${f.number(kb, 0)}K" }
+    if kb < 999.5 { return "${number(kb, 0)}K" }
     let mb = kb / 1000.0
-    if mb < 999.5 { return "${f.number(mb, if mb < 9.95 { 1 } else { 0 })}M" }
-    "${f.number(mb / 1000.0, 1)}G"
+    if mb < 999.5 { return "${number(mb, if mb < 9.95 { 1 } else { 0 })}M" }
+    "${number(mb / 1000.0, 1)}G"
 }
 
-fn NumberFormat.number(f: NumberFormat, value: f64, decimals: u64) -> str {
-    std.text.fmt_f64_fixed(value, decimals).replace(".", f.decimal)
+fn number(value: f64, decimals: u64) -> str {
+    std.text.fmt_f64_fixed(value, decimals)
 }

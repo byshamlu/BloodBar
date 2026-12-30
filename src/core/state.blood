@@ -4,11 +4,11 @@ namespace bloodbar.state
 pub const HISTORY_LEN: u64 = 60
 
 @derive(Copy, Eq, Show)
-pub enum Page { Overview, Settings }
+pub enum Page { Overview, Details, Settings }
 
 /// The color of the panel's glass.
 @derive(Copy, Eq, Show)
-pub enum Glass { Rose, Black }
+pub enum Glass { Rose, Black, Graphite }
 
 @derive(Copy, Eq, Show)
 pub enum Msg {
@@ -16,10 +16,12 @@ pub enum Msg {
     /// The menu bar item has events waiting.
     MenuBar
     Show { page: Page }
+    SetRange { short: bool }
     ToggleCpu
     ToggleMemory
     ToggleNetwork
     SetGlass { glass: Glass }
+    SetAlert { kind: bloodbar.alerts.Kind, rule: bloodbar.alerts.Rule }
     /// Time for the blood to move.
     Frame
     /// The pointer moved over the vessel.
@@ -36,17 +38,25 @@ pub struct MenuBar {
     pub network: bool = true
 }
 
+@derive(Copy, Eq, Show)
+pub enum Layout { Compact, Wide, Pulse, Frost }
+
 pub struct State {
-    pub lang: bloodbar.i18n.Lang
-    pub format: bloodbar.format.NumberFormat
+    pub layout: Layout = .Compact
+    pub preview_pending: bool = false
     pub menu_bar: MenuBar = MenuBar {}
     pub glass: Glass = .Rose
+    pub alerts: bloodbar.alerts.Rules = bloodbar.alerts.Rules {}
+    pub watch: bloodbar.alerts.Watch = bloodbar.alerts.Watch {}
     /// False once macOS hid the item for being too wide with the network column.
     pub network_fits: bool = true
     /// The item stayed hidden without the column, so its width was not the reason.
     pub retry_network: bool = false
     pub ticks: Option<bloodbar.cpu.Ticks> = .None
     /// Busy share of all cores, 0 to 1. `.None` until two readings exist.
+    pub previous_cpu: Option<f64> = .None
+    pub previous_ram: Option<f64> = .None
+    pub previous_rate: Option<bloodbar.network.Rate> = .None
     pub cpu: Option<f64> = .None
     pub memory: Option<bloodbar.memory.Usage> = .None
     pub disk: Option<bloodbar.memory.Usage> = .None
@@ -62,6 +72,7 @@ pub struct State {
     /// Oldest first.
     pub cpu_history: Vec<f64> = []
     pub open: bool = false
+    pub samples: u64 = 0
     /// Set when the panel opens, so it stays put when the menu bar item changes width.
     pub origin: Option<ui.app.Point> = .None
     pub page: Page = .Overview
@@ -69,6 +80,8 @@ pub struct State {
 
 /// Stores new readings. A failed reading shows as unknown instead of repeating the last value.
 pub fn State.record(mut s: State, ticks: Option<bloodbar.cpu.Ticks>, memory: Option<bloodbar.memory.Usage>) {
+    s.previous_cpu = s.cpu
+    s.previous_ram = if s.memory is .Some(m) { .Some(m.fraction()) } else { .None }
     s.cpu = if ticks is .Some(now) && s.ticks is .Some(before) { now.usage_since(before) } else { .None }
     s.ticks = ticks
     s.memory = memory
@@ -80,24 +93,25 @@ pub fn State.record(mut s: State, ticks: Option<bloodbar.cpu.Ticks>, memory: Opt
 }
 
 pub fn State.cpu_text(s: State) -> str {
-    if s.cpu is .Some(usage) { s.format.percent(usage) } else { "–" }
+    if s.cpu is .Some(usage) { bloodbar.format.percent(usage) } else { "–" }
 }
 
 pub fn State.memory_text(s: State) -> str {
-    if s.memory is .Some(usage) { s.format.percent(usage.fraction()) } else { "–" }
+    if s.memory is .Some(usage) { bloodbar.format.percent(usage.fraction()) } else { "–" }
 }
 
 pub fn State.record_network(mut s: State, counters: Option<bloodbar.network.Counters>) {
+    s.previous_rate = s.network
     s.network = if counters is .Some(now) && s.counters is .Some(before) { now.rate_since(before) } else { .None }
     s.counters = counters
 }
 
 pub fn State.down_text(s: State) -> str {
-    if s.network is .Some(rate) { "↓ ${s.format.speed(rate.down)}" } else { "↓ –" }
+    if s.network is .Some(rate) { "↓ ${bloodbar.format.speed(rate.down)}" } else { "↓ –" }
 }
 
 pub fn State.up_text(s: State) -> str {
-    if s.network is .Some(rate) { "↑ ${s.format.speed(rate.up)}" } else { "↑ –" }
+    if s.network is .Some(rate) { "↑ ${bloodbar.format.speed(rate.up)}" } else { "↑ –" }
 }
 
 /// Drops the network column when the item is hidden with it. If the item is still hidden without
@@ -128,7 +142,7 @@ fn State.title(s: State, cpu: str, memory: str, down: str, up: str) -> str {
 /// Up to two lines, with a tab between the usage and network columns.
 pub fn State.menu_bar_title(s: State) -> str {
     let (down, up) = if s.network is .Some(rate) {
-        (s.format.short_speed(rate.down), s.format.short_speed(rate.up))
+        (bloodbar.format.short_speed(rate.down), bloodbar.format.short_speed(rate.up))
     } else {
         ("–", "–")
     }
@@ -137,7 +151,21 @@ pub fn State.menu_bar_title(s: State) -> str {
 
 /// The title at its longest, for sizing the menu bar item.
 pub fn State.widest_title(s: State) -> str {
-    let full = s.format.percent(1.0)
-    let fast = s.format.short_speed(888000000.0)
+    let full = bloodbar.format.percent(1.0)
+    let fast = bloodbar.format.short_speed(888000000.0)
     s.title(full, full, "↓$fast", "↑$fast")
+}
+
+/// Average and peak over available samples in the visible CPU window.
+pub fn State.summary(s: State) -> Option<(f64, f64)> {
+    let n = std.num.min(s.cpu_history.len(), s.flow.window_len())
+    if n == 0 { return .None }
+    let sum: f64 = 0.0
+    let peak: f64 = 0.0
+    for i in 0..n {
+        let sample = s.cpu_history[s.cpu_history.len() - 1 - i]
+        sum += sample
+        peak = std.num.max(peak, sample)
+    }
+    .Some((sum / n.to_f64(), peak))
 }

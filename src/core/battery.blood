@@ -12,10 +12,10 @@ pub struct Battery {
     pub power: Power
 }
 
-pub fn Power.label(p: Power) -> bloodbar.i18n.Text {
+pub fn Power.label(p: Power) -> str {
     match p {
-        .Battery => .OnBattery
-        .Charging => .Charging
-        .PluggedIn => .PluggedIn
+        .Battery => "On battery"
+        .Charging => "Charging"
+        .PluggedIn => "Plugged in"
     }
 }

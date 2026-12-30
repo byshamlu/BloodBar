@@ -1,0 +1,90 @@
+namespace bloodbar.alerts_tests
+
+const RULES: bloodbar.alerts.Rules = bloodbar.alerts.Rules {}
+
+fn gb(used: u64, total: u64) -> Option<bloodbar.memory.Usage> {
+    .Some(bloodbar.memory.Usage { used: used * 1000000000, total: total * 1000000000 })
+}
+
+/// How many times the CPU alert fires over `seconds` at `share`, read every two seconds.
+fn busy(mut w: bloodbar.alerts.Watch, share: f64, seconds: u64) -> u64 {
+    let fired: u64 = 0
+    for _ in 0..seconds / 2 { if w.cpu(RULES.cpu, .Some(share)) { fired += 1 } }
+    fired
+}
+
+test "a busy CPU is reported once, after five minutes" {
+    let w = bloodbar.alerts.Watch {}
+    assert busy(mut w, 0.95, 298) == 0
+    assert busy(mut w, 0.95, 2) == 1
+    assert busy(mut w, 0.95, 900) == 0
+    assert busy(mut w, 0.2, 2) == 0
+    assert busy(mut w, 0.95, 300) == 1
+}
+
+test "a short dip starts the five minutes again" {
+    let w = bloodbar.alerts.Watch {}
+    assert busy(mut w, 0.95, 290) == 0
+    assert busy(mut w, 0.5, 2) == 0
+    assert busy(mut w, 0.95, 298) == 0
+}
+
+test "a failed reading changes nothing" {
+    let w = bloodbar.alerts.Watch {}
+    assert busy(mut w, 0.95, 290) == 0
+    assert !w.cpu(RULES.cpu, .None)
+    assert busy(mut w, 0.95, 10) == 1
+}
+
+test "full memory is reported once and again after it recovers" {
+    let w = bloodbar.alerts.Watch {}
+    assert !w.memory(RULES.memory, gb(8, 16))
+    assert w.memory(RULES.memory, gb(15, 16))
+    assert !w.memory(RULES.memory, .None)
+    assert !w.memory(RULES.memory, gb(15, 16))
+    assert !w.memory(RULES.memory, gb(8, 16))
+    assert w.memory(RULES.memory, gb(15, 16))
+}
+
+test "the disk alert looks at the space left" {
+    let w = bloodbar.alerts.Watch {}
+    assert !w.disk(RULES.disk, gb(490, 500))
+    assert w.disk(RULES.disk, gb(491, 500))
+    assert !w.disk(RULES.disk, gb(495, 500))
+}
+
+test "a reading that wavers around its limit is reported once" {
+    let w = bloodbar.alerts.Watch {}
+    assert w.memory(RULES.memory, gb(90, 100))
+    for _ in 0..5u64 {
+        assert !w.memory(RULES.memory, gb(89, 100))
+        assert !w.memory(RULES.memory, gb(90, 100))
+    }
+    assert w.disk(RULES.disk, gb(491, 500))
+    assert !w.disk(RULES.disk, gb(490, 500))
+    assert !w.disk(RULES.disk, gb(491, 500))
+}
+
+test "a switched off alert stays quiet, and reports when switched on" {
+    let off = bloodbar.alerts.Rule { on: false, limit: 90 }
+    let w = bloodbar.alerts.Watch {}
+    assert !w.memory(off, gb(16, 16))
+    for _ in 0..200u64 { assert !w.cpu(off, .Some(1.0)) }
+    assert w.memory(RULES.memory, gb(16, 16))
+}
+
+test "limits move by five and stay in range" {
+    let r = bloodbar.alerts.Rule { limit: 95 }
+    assert r.moved(.Cpu, true).limit == 100
+    assert r.moved(.Cpu, true).moved(.Cpu, true).limit == 100
+    assert bloodbar.alerts.Rule { limit: 50 }.moved(.Memory, false).limit == 50
+    assert bloodbar.alerts.Rule { limit: 10 }.moved(.Disk, false).moved(.Disk, false).limit == 5
+}
+
+test "the messages say what happened" {
+    let zen = bloodbar.apps.App { name: "Zen", bytes: 2040109466 }
+    assert bloodbar.alerts.message(.Cpu, 85, .None) == ("CPU is high", "Above 85% for 5 minutes.")
+    assert bloodbar.alerts.message(.Memory, 90, .Some(zen)) == ("Memory is almost full", "Above 90%. Zen is using the most, 1.9 GB.")
+    assert bloodbar.alerts.message(.Memory, 90, .None) == ("Memory is almost full", "Above 90%.")
+    assert bloodbar.alerts.message(.Disk, 10, .None) == ("Disk is almost full", "Less than 10 GB left.")
+}

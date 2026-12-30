@@ -1,15 +1,14 @@
 /// The panel under the menu bar item.
 namespace bloodbar.panel
 
-pub const WIDTH: f32 = 360.0
-const HEIGHT: f32 = 574.0
-/// What one battery row adds, with the gap above it.
-const ROW_H: f32 = 29.0
-const PAD: f32 = 20.0
+const WIDTH: f32 = 280.0
+const PAD: f32 = 18.0
 
 pub fn size(s: bloodbar.state.State) -> ui.Size {
-    let rows = if s.battery is .Some(b) { if b.health is .Some(_) { 2.0 } else { 1.0 } } else { 0.0 }
-    ui.Size.new(WIDTH, HEIGHT + rows * ROW_H)
+    if s.layout is .Wide { return ui.Size.new(WIDTH * 2.0, 456.0) }
+    if s.layout is .Pulse { return ui.Size.new(608.0, 568.0) }
+    if s.layout is .Frost { return ui.Size.new(576.0, 510.0) }
+    bloodbar.compact.size(s)
 }
 
 /// The styles every section shares.
@@ -28,30 +27,46 @@ fn text_style(mut v: ui.View<bloodbar.state.Msg>, size_pt: f32, face: u8, color:
 }
 
 pub fn draw(s: bloodbar.state.State, mut v: ui.View<bloodbar.state.Msg>) {
+    if s.layout is .Compact { bloodbar.compact.draw(s, mut v); return }
     let p = bloodbar.theme.Palette.of(s.glass)
+    let modern = s.layout is .Pulse || s.layout is .Frost
+    if modern {
+        let dark = s.glass is .Black
+        p.tint = ui.Color.from_rgb(if dark { 0x0b101e } else { 0xfffafa }, if dark { 0.24 } else { 0.22 })
+        p.text = ui.Color.from_rgb(if dark { 0xf6f6fb } else { 0x211e27 }, 1.0)
+        p.soft = ui.Color.from_rgb(if dark { 0xe0e4ed } else { 0x47434c }, 1.0)
+        p.hairline = p.text.scale_alpha(0.11)
+        p.edge = ui.Color.from_rgb(0xffffff, if dark { 0.32 } else { 0.78 })
+        p.button = ui.Color.from_rgb(0xffffff, if dark { 0.12 } else { 0.42 })
+        p.mark = ui.Color.from_rgb(0xd62249, 1.0)
+    }
+    if s.layout is .Pulse {
+        p.mark = ui.Color.from_rgb(0x164cdc, 1.0)
+        p.tint = ui.Color.from_rgb(if s.glass is .Black { 0x07163a } else { 0xeaf1ff }, if s.glass is .Black { 0.23 } else { 0.29 })
+    }
     let look = Look {
         p
-        title: text_style(mut v, 14.0, ui.FACE_SEMIBOLD, p.text)
-        label: text_style(mut v, 12.0, ui.FACE_MONO, p.soft)
-        value: text_style(mut v, 13.0, ui.FACE_SEMIBOLD, p.text)
-        text: text_style(mut v, 13.0, ui.FACE_REGULAR, p.text)
-        big: text_style(mut v, 44.0, ui.FACE_MEDIUM, p.text)
+        title: text_style(mut v, 13.0, ui.FACE_SEMIBOLD, p.text)
+        label: text_style(mut v, if modern { 12.0 } else { 11.0 }, if modern { ui.FACE_REGULAR } else { ui.FACE_MONO }, p.soft)
+        value: text_style(mut v, 12.0, ui.FACE_SEMIBOLD, p.text)
+        text: text_style(mut v, 12.0, ui.FACE_REGULAR, p.text)
+        big: text_style(mut v, 34.0, ui.FACE_MEDIUM, p.text)
     }
-    let root = v.style(ui.Style { bg: .Some(p.tint) })
+    let root = v.style(ui.Style { bg: .Some(p.tint), radius: bloodbar.theme.RADIUS, border_w: 1.0, border: .Some(p.edge) })
     v.key(ui.KeyIn.Escape, ui.Mods {}, .Close)
     v.stack("panel", ui.Box { h: .Fill, style: root }) { mut v =>
         let page = v.style(ui.Style { fade_enter: true })
         match s.page {
             .Overview => v.col("overview", ui.Box { h: .Fill, style: page }) { mut v => overview(s, look, mut v) }
+            .Details => v.col("details", ui.Box { h: .Fill, style: page }) { mut v => frost(s, look, mut v) }
             .Settings => v.col("settings", ui.Box { h: .Fill, style: page }) { mut v => settings(s, look, mut v) }
         }
-        corners(size(s), p.mark, mut v)
+        if !modern { corners(size(s), bloodbar.theme.RADIUS, p.mark, mut v) }
     }
 }
 
 /// Red arcs along the panel's four round corners.
-fn corners(size: ui.Size, ink: ui.Color, mut v: ui.View<bloodbar.state.Msg>) {
-    let r = bloodbar.theme.RADIUS
+pub fn corners(size: ui.Size, r: f32, ink: ui.Color, mut v: ui.View<bloodbar.state.Msg>) {
     let quarter = std.f32.PI * 0.5
     v.canvas_static("corners", size) { mut c =>
         let st = ui.canvas.StrokeStyle { width: 2.0, ink }
@@ -71,24 +86,34 @@ fn hairline(mut v: ui.View<bloodbar.state.Msg>, look: Look, key: str) {
 }
 
 fn header(mut v: ui.View<bloodbar.state.Msg>, s: bloodbar.state.State, look: Look, title: str) {
-    v.row("header", ui.Box { h: .Fixed { pt: 52.0 }, gap: 8.0, align: .Center, pad: ui.Insets { left: PAD, top: 0.0, right: 12.0, bottom: 0.0 } }) { mut v =>
+    v.row("header", ui.Box { h: .Fixed { pt: 42.0 }, gap: 8.0, align: .Center, pad: ui.Insets { left: PAD, top: 0.0, right: 12.0, bottom: 0.0 } }) { mut v =>
         v.text("title", title, look.title)
         v.space()
         let high = s.cpu is .Some(usage) && bloodbar.theme.is_high(usage)
         let (fill, ink) = if high { look.p.high } else { look.p.calm }
         let badge = v.style(ui.Style { bg: .Some(fill), radius: 12.0 })
-        let name = text_style(mut v, 11.0, ui.FACE_MONO, ink)
-        v.row("state", ui.Box { w: .Hug, pad: ui.Insets.xy(10.0, 5.0), style: badge }) { mut v =>
-            v.text("name", s.lang.text(if high { .CpuHigh } else { .Normal }), name)
+        let name = text_style(mut v, 10.0, ui.FACE_MONO, ink)
+        v.row("state", ui.Box { w: .Hug, pad: ui.Insets.xy(9.0, 4.0), style: badge }) { mut v =>
+            v.text("name", if high { "CPU high" } else { "Normal" }, name)
         }
-        ui.kit.icon_button(mut v, "close", s.lang.text(.Close), "xmark", .Sm, .Ghost, look.p.kit, .Close)
+        ui.kit.icon_button(mut v, "close", "Close", "xmark", .Sm, .Ghost, look.p.kit, .Close)
     }
     hairline(mut v, look, "header_line")
 }
 
-fn footer_box() -> ui.Box { ui.Box { justify: .SpaceBetween, pad: ui.Insets.xy(PAD, 12.0) } }
+fn footer_box() -> ui.Box { ui.Box { justify: .SpaceBetween, pad: ui.Insets.xy(PAD, 9.0) } }
 
-fn quiet() -> ui.kit.ButtonStyle { ui.kit.ButtonStyle { kind: .Secondary, size: .Sm, radius: 13.0 } }
+/// A see-through button, or a red one when `chosen`.
+fn button(mut v: ui.View<bloodbar.state.Msg>, look: Look, key: str, label: str, chosen: bool, msg: bloodbar.state.Msg) {
+    let style = v.style(ui.Style {
+        font: ui.Font.aligned(12.0, ui.FACE_MEDIUM, .Center)
+        color: .Some(if chosen { ui.Color.from_rgb(0xffffff, 1.0) } else { look.p.text })
+        bg: .Some(if chosen { look.p.mark } else { look.p.button })
+        pad: ui.Insets.xy(12.0, 6.0)
+        radius: 13.0
+    })
+    v.button_styled(key, label, style, msg)
+}
 
 fn row(mut v: ui.View<bloodbar.state.Msg>, look: Look, key: str, label: str, value: str) {
     v.row(key, split()) { mut v =>
@@ -98,81 +123,299 @@ fn row(mut v: ui.View<bloodbar.state.Msg>, look: Look, key: str, label: str, val
 }
 
 fn overview(s: bloodbar.state.State, look: Look, mut v: ui.View<bloodbar.state.Msg>) {
-    header(mut v, s, look, "BloodBar")
-    v.col("body", ui.Box { h: .Fill, gap: 14.0, pad: ui.Insets { left: PAD, top: 16.0, right: PAD, bottom: 0.0 } }) { mut v =>
-        v.col("usage", ui.Box { gap: 6.0 }) { mut v =>
-            v.row("labels", split()) { mut v =>
-                v.text("cpu", "CPU", look.label)
-                v.text("memory", s.lang.text(.Memory), look.label)
-            }
-            v.row("numbers", split()) { mut v =>
-                v.text("cpu", s.cpu_text(), look.big)
-                v.text("memory", s.memory_text(), look.big)
-            }
-            bloodbar.charts.vessel(mut v, s, look.p)
-            v.row("scale", split()) { mut v =>
-                let total: u64 = if s.memory is .Some(u) { u.total } else { 0 }
-                for q in 0..5u64 {
-                    let mark = s.format.memory_mark(total / 4 * q)
-                    v.row_ix(q, ui.Box { w: .Hug }) { mut v => v.text("mark", if q == 4 { "$mark GB" } else { mark }, look.label) }
-                }
-            }
-        }
-        hairline(mut v, look, "rows_line")
-        v.col("disk", ui.Box { gap: 7.0 }) { mut v =>
-            let share: f64 = if s.disk is .Some(u) { u.fraction() } else { 0.0 }
-            let amount = if s.disk is .Some(u) { s.format.disk(u) } else { "–" }
-            row(mut v, look, "reading", s.lang.text(.Disk), amount)
-            bloodbar.charts.gauge(mut v, "tube", share, look.p)
-        }
-        row(mut v, look, "network", s.lang.text(.Network), "${s.down_text()}    ${s.up_text()}")
-        if s.battery is .Some(b) {
-            row(mut v, look, "battery", s.lang.text(.Battery), "${s.format.percent(b.charge)}    ${s.lang.text(b.power.label())}")
-            if b.health is .Some(h) { row(mut v, look, "health", s.lang.text(.BatteryHealth), s.format.percent(h)) }
-        }
-        hairline(mut v, look, "apps_line")
-        v.col("apps", ui.Box { gap: 6.0 }) { mut v =>
-            v.text("label", s.lang.text(.TopApps), look.label)
-            for i in 0..s.apps.len() {
-                v.row_ix(i, split()) { mut v =>
-                    v.text("name", s.apps[i].name, look.text)
-                    v.text("memory", s.format.app_memory(s.apps[i].bytes), look.label)
-                }
-            }
-        }
-    }
-    hairline(mut v, look, "footer_line")
-    v.row("footer", footer_box()) { mut v =>
-        ui.kit.button(mut v, "settings", s.lang.text(.Settings), quiet(), look.p.kit, .Show { page: .Settings })
-        ui.kit.button(mut v, "quit", s.lang.text(.Quit), quiet(), look.p.kit, .Quit)
-    }
+    if s.layout is .Frost { frost(s, look, mut v); return }
+    if s.layout is .Pulse { pulse(s, look, mut v); return }
+    dashboard(s, look, mut v)
 }
 
-fn glass_choice(mut v: ui.View<bloodbar.state.Msg>, s: bloodbar.state.State, look: Look, key: str, name: bloodbar.i18n.Text, glass: bloodbar.state.Glass) {
+fn glass_choice(mut v: ui.View<bloodbar.state.Msg>, s: bloodbar.state.State, look: Look, key: str, name: str, glass: bloodbar.state.Glass) {
     let chosen = s.glass == glass
-    let style = ui.kit.ButtonStyle { kind: if chosen { .Primary } else { .Secondary }, ..quiet() }
-    ui.kit.button(mut v, key, s.lang.text(name), style, look.p.kit, .SetGlass { glass })
+    button(mut v, look, key, name, chosen, .SetGlass { glass })
     v.describe(if chosen { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
 }
 
 fn settings(s: bloodbar.state.State, look: Look, mut v: ui.View<bloodbar.state.Msg>) {
-    header(mut v, s, look, s.lang.text(.Settings))
-    v.col("body", ui.Box { h: .Fill, gap: 2.0, pad: ui.Insets { left: PAD, top: 16.0, right: PAD, bottom: 0.0 } }) { mut v =>
-        v.text("heading", s.lang.text(.MenuBar), look.label)
-        ui.kit.switch(mut v, "cpu", s.lang.text(.ShowCpu), s.menu_bar.cpu, .ToggleCpu, look.p.kit)
-        ui.kit.switch(mut v, "memory", s.lang.text(.ShowMemory), s.menu_bar.memory, .ToggleMemory, look.p.kit)
-        ui.kit.switch(mut v, "network", s.lang.text(.ShowNetwork), s.menu_bar.network, .ToggleNetwork, look.p.kit)
-        if s.menu_bar.network && !s.network_fits { v.text("no_room", s.lang.text(.NoRoom), look.text) }
+    header(mut v, s, look, "Settings")
+    v.col("body", ui.Box { h: .Fill, gap: 2.0, pad: ui.Insets { left: PAD, top: 12.0, right: PAD, bottom: 0.0 } }) { mut v =>
+        v.text("heading", "Menu bar", look.label)
+        ui.kit.switch(mut v, "cpu", "Show CPU", s.menu_bar.cpu, .ToggleCpu, look.p.kit)
+        ui.kit.switch(mut v, "memory", "Show memory", s.menu_bar.memory, .ToggleMemory, look.p.kit)
+        ui.kit.switch(mut v, "network", "Show network", s.menu_bar.network, .ToggleNetwork, look.p.kit)
+        if s.menu_bar.network && !s.network_fits { v.text("no_room", "No room for network speed in the menu bar.", look.text) }
         v.row("glass", ui.Box { justify: .SpaceBetween, align: .Center, pad: ui.Insets.xy(16.0, 6.0) }) { mut v =>
-            v.text("label", s.lang.text(.Glass), look.text)
+            v.text("label", "Glass", look.text)
             v.row("choice", ui.Box { w: .Hug, gap: 6.0 }) { mut v =>
-                glass_choice(mut v, s, look, "rose", .Rose, .Rose)
-                glass_choice(mut v, s, look, "black", .Black, .Black)
+                glass_choice(mut v, s, look, "rose", if s.layout is .Pulse || s.layout is .Frost { "Light" } else { "Rose" }, .Rose)
+                glass_choice(mut v, s, look, "black", if s.layout is .Pulse || s.layout is .Frost { "Dark" } else { "Black" }, .Black)
             }
         }
     }
     hairline(mut v, look, "footer_line")
     v.row("footer", footer_box()) { mut v =>
-        ui.kit.button(mut v, "back", s.lang.text(.Back), quiet(), look.p.kit, .Show { page: .Overview })
+        button(mut v, look, "back", "Back", false, .Show { page: .Overview })
+    }
+}
+
+fn dashboard(s: bloodbar.state.State, look: Look, mut v: ui.View<bloodbar.state.Msg>) {
+    header(mut v, s, look, "BloodBar  /  System overview")
+    let column = ui.Box { w: .Fixed { pt: bloodbar.blood.WIDTH }, h: .Fill, gap: 10.0 }
+    v.row("dashboard", ui.Box { h: .Fill, justify: .SpaceBetween, pad: ui.Insets.xy(PAD, 16.0) }) { mut v =>
+        v.col("activity", column) { mut v =>
+            v.row("labels", split()) { mut v =>
+                v.text("cpu", "CPU", look.label)
+                v.text("memory", "Memory", look.label)
+            }
+            v.row("readings", split()) { mut v =>
+                v.text("cpu", s.cpu_text(), look.big)
+                v.text("memory", s.memory_text(), look.big)
+            }
+            bloodbar.charts.vessel(mut v, s, look.p)
+            let ram = if s.memory is .Some(u) { bloodbar.format.memory(u) } else { "–" }
+            row(mut v, look, "ram", "Memory used", ram)
+            let stats = if s.summary() is .Some(pair) {
+                let (avg, peak) = pair
+                "Avg ${bloodbar.format.percent(avg)}    Peak ${bloodbar.format.percent(peak)}"
+            } else { "–" }
+            row(mut v, look, "summary", "CPU history", stats)
+            v.space()
+            hairline(mut v, look, "network_line")
+            row(mut v, look, "down", "Download", s.down_text())
+            row(mut v, look, "up", "Upload", s.up_text())
+        }
+        let divider = v.style(ui.Style { bg: .Some(look.p.hairline) })
+        v.rect("divider", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: divider })
+        v.col("resources", column) { mut v =>
+            v.text("heading", "Top apps by memory", look.title)
+            if s.apps.is_empty() { v.text("empty", "No app readings available", look.label) }
+            for i in 0..s.apps.len() {
+                v.col_ix(i, ui.Box { gap: 4.0 }) { mut v =>
+                    row(mut v, look, "app", s.apps[i].name, bloodbar.format.app_memory(s.apps[i].bytes))
+                    if s.memory is .Some(u) && u.total > 0 {
+                        let share = std.num.min(1.0, s.apps[i].bytes.to_f64() / u.total.to_f64())
+                        bloodbar.charts.gauge(mut v, "share", share, look.p)
+                    }
+                }
+            }
+            v.space()
+            hairline(mut v, look, "storage_line")
+            let disk = if s.disk is .Some(d) { bloodbar.format.disk(d) } else { "–" }
+            row(mut v, look, "disk", "Disk used", disk)
+            if s.disk is .Some(d) { bloodbar.charts.gauge(mut v, "storage", d.fraction(), look.p) }
+            if s.battery is .Some(b) {
+                row(mut v, look, "battery", "Battery", "${bloodbar.format.percent(b.charge)}    ${b.power.label()}")
+                if b.health is .Some(h) { row(mut v, look, "health", "Battery health", bloodbar.format.percent(h)) }
+            }
+        }
+    }
+    hairline(mut v, look, "footer_line")
+    v.row("actions", ui.Box { align: .Center, gap: 8.0, pad: ui.Insets.xy(PAD, 9.0) }) { mut v =>
+        v.text("history", "CPU history", look.label)
+        button(mut v, look, "short", "30s", s.flow.short, .SetRange { short: true })
+        button(mut v, look, "long", "2m", !s.flow.short, .SetRange { short: false })
+        v.space()
+        button(mut v, look, "settings", "Settings", false, .Show { page: .Settings })
+        button(mut v, look, "quit", "Quit", false, .Quit)
+    }
+}
+
+fn capacity(mut v: ui.View<bloodbar.state.Msg>, look: Look, key: str, label: str, reading: Option<bloodbar.memory.Usage>, amount: str) {
+    let surface = v.style(ui.Style { bg: .Some(look.p.button), radius: 15.0, border_w: 0.75, border: .Some(look.p.edge) })
+    v.col(key, ui.Box { w: .Fixed { pt: 258.0 }, h: .Fixed { pt: 68.0 }, justify: .Center, gap: 12.0, pad: ui.Insets.xy(16.0, 0.0), style: surface }) { mut v =>
+        v.row("title", split()) { mut v =>
+            v.text("label", label, look.title)
+            v.text("amount", amount, look.label)
+        }
+        let ratio = if reading is .Some(u) { u.fraction().to_f32() } else { 0.0 }
+        v.canvas_static("level", ui.Size.new(226.0, 6.0)) { mut c =>
+            let a = ui.canvas.Pt.new(3.0, 3.0)
+            c.line(a, a.translate(220.0, 0.0), ui.canvas.StrokeStyle { caps: ui.CAP_ROUND, width: 5.0, ink: look.p.hairline })
+            if ratio > 0.0 {
+                c.line(a, a.translate(220.0 * ratio, 0.0), ui.canvas.StrokeStyle { caps: ui.CAP_ROUND, width: 5.0, ink: look.p.text.scale_alpha(0.84) })
+            }
+        }
+    }
+}
+
+fn interval(mut v: ui.View<bloodbar.state.Msg>, look: Look, key: str, label: str, short: bool, active: bool) {
+    let style = v.style(ui.Style {
+        font: ui.Font.aligned(12.0, ui.FACE_MEDIUM, .Center)
+        color: .Some(look.p.text)
+        bg: .Some(look.p.button.scale_alpha(if active { 1.0 } else { 0.0 }))
+        border: .Some(look.p.edge)
+        border_w: if active { 0.75 } else { 0.0 }
+        pad: ui.Insets.xy(13.0, 5.0)
+        radius: 14.0
+    })
+    v.button_styled(key, label, style, .SetRange { short })
+    v.describe(if active { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+}
+
+fn frost(s: bloodbar.state.State, look: Look, mut v: ui.View<bloodbar.state.Msg>) {
+    let ink = if s.layout is .Pulse { look.p.text } else { ui.Color.from_rgb(if s.glass is .Black { 0xff718b } else { 0xbe1642 }, 1.0) }
+    let brand = text_style(mut v, 16.0, ui.FACE_SEMIBOLD, look.p.text)
+    let number = text_style(mut v, 46.0, ui.FACE_REGULAR, look.p.text)
+    let selection = v.style(ui.Style { bg: .Some(look.p.hairline), radius: 16.0 })
+    v.col("glass", ui.Box { h: .Fill, pad: ui.Insets.xy(24.0, 18.0), gap: 14.0 }) { mut v =>
+        v.row("toolbar", ui.Box { h: .Fixed { pt: 30.0 }, align: .Center, gap: 8.0 }) { mut v =>
+            bloodbar.charts.pulse_icon(mut v, ink)
+            v.text("title", "BloodBar", brand)
+            if s.layout is .Pulse { button(mut v, look, "back", "Back", false, .Show { page: .Overview }) }
+            v.space()
+            ui.kit.icon_button(mut v, "settings", "Settings", "gearshape", .Sm, .Ghost, look.p.kit, .Show { page: .Settings })
+            ui.kit.icon_button(mut v, "quit", "Quit", "power", .Sm, .Ghost, look.p.kit, .Quit)
+            ui.kit.icon_button(mut v, "close", "Close", "xmark", .Sm, .Ghost, look.p.kit, .Close)
+        }
+        v.row("activity", ui.Box { h: .Fixed { pt: 60.0 }, align: .Center, gap: 16.0 }) { mut v =>
+            v.text("current", s.cpu_text(), number)
+            v.col("summary", ui.Box { w: .Hug, gap: 4.0 }) { mut v =>
+                let high = s.cpu is .Some(x) && bloodbar.theme.is_high(x)
+                v.text("cpu", if high { "High CPU usage" } else { "CPU usage" }, look.title)
+                if s.summary() is .Some(pair) {
+                    let (avg, peak) = pair
+                    v.text("stats", "Avg ${bloodbar.format.percent(avg)}   ·   Peak ${bloodbar.format.percent(peak)}", look.label)
+                } else { v.text("waiting", "Collecting samples…", look.label) }
+            }
+            v.space()
+            v.row("range", ui.Box { w: .Hug, align: .Center, pad: ui.Insets.xy(3.0, 3.0), style: selection }) { mut v =>
+                interval(mut v, look, "short", "30s", true, s.flow.short)
+                interval(mut v, look, "long", "2m", false, !s.flow.short)
+            }
+        }
+        bloodbar.charts.trace(mut v, s, ink, look.p.hairline)
+        v.row("capacity", split()) { mut v =>
+            capacity(mut v, look, "ram", "Memory", s.memory, if s.memory is .Some(m) { bloodbar.format.memory(m) } else { "–" })
+            capacity(mut v, look, "disk", "Storage", s.disk, if s.disk is .Some(d) { bloodbar.format.disk(d) } else { "–" })
+        }
+        hairline(mut v, look, "divider")
+        v.row("details", ui.Box { h: .Fill, justify: .SpaceBetween }) { mut v =>
+            v.col("apps", ui.Box { w: .Fixed { pt: 258.0 }, h: .Fill, justify: .SpaceBetween }) { mut v =>
+                v.text("heading", "Top apps by memory", look.title)
+                if s.apps.is_empty() { v.text("empty", "No app readings available", look.label) }
+                for i in 0..s.apps.len() {
+                    v.row_ix(i, split()) { mut v =>
+                        v.text("name", s.apps[i].name, look.label)
+                        v.text("amount", bloodbar.format.app_memory(s.apps[i].bytes), look.value)
+                    }
+                }
+            }
+            let rule = v.style(ui.Style { bg: .Some(look.p.hairline) })
+            v.rect("line", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: rule })
+            v.col("system", ui.Box { w: .Fixed { pt: 222.0 }, h: .Fill, gap: 11.0 }) { mut v =>
+                v.text("network", "Network", look.title)
+                row(mut v, look, "down", "Download", s.down_text())
+                row(mut v, look, "up", "Upload", s.up_text())
+                hairline(mut v, look, "power_line")
+                if s.battery is .Some(b) {
+                    row(mut v, look, "charge", b.power.label(), bloodbar.format.percent(b.charge))
+                    if b.health is .Some(h) { row(mut v, look, "health", "Battery health", bloodbar.format.percent(h)) }
+                } else { v.text("power", "Battery unavailable", look.label) }
+            }
+        }
+    }
+}
+
+fn metric_text(value: Option<f64>, rate: bool) -> str {
+    let .Some(x) = value else { return "–" }
+    if rate { bloodbar.format.speed(x) } else { bloodbar.format.percent(x) }
+}
+
+/// Shade the edges separately from the translucent color underneath each card.
+fn card_glass(mut v: ui.View<bloodbar.state.Msg>, look: Look) -> ui.StyleId {
+    v.style(ui.Style {
+        radius: 26.0
+        glass: .Surface
+        border: .Some(look.p.edge)
+        glass_rim: .Some(ui.GlassRim {
+            width: 1.0
+            glow_spread: 6.0
+            glow: 0.07
+            prism: 0.16
+            sheen: 0.88
+            corner: 0.74
+            wash: 0.055
+        })
+        shadow_alpha: 0.12
+        shadow_blur: 9.0
+        shadow_dy: 4.0
+    })
+}
+
+fn metric(mut v: ui.View<bloodbar.state.Msg>, look: Look, key: str, name: str, now: Option<f64>, before: Option<f64>) {
+    let blue = key == "cpu"
+    let rate = key == "down" || key == "up"
+    let ink = if blue { ui.Color.from_rgb(0xffffff, 1.0) } else { look.p.text }
+    let title = text_style(mut v, 18.0, ui.FACE_MEDIUM, ink)
+    let number = text_style(mut v, if rate { 26.0 } else { 40.0 }, ui.FACE_SEMIBOLD, ink)
+    let detail = text_style(mut v, 15.0, ui.FACE_REGULAR, ink.scale_alpha(0.84))
+    let rim = card_glass(mut v, look)
+    let box = ui.Box { w: .Fixed { pt: 274.0 }, h: .Fixed { pt: 154.0 } }
+    let current = metric_text(now, rate)
+    let previous = metric_text(before, rate)
+    v.stack(key, box) { mut v =>
+        bloodbar.charts.wash(mut v, 274.0, 154.0, blue)
+        v.col("content", ui.Box { style: rim, pad: ui.Insets.xy(22.0, 18.0), justify: .SpaceBetween, ..box }) { mut v =>
+            v.row("heading", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                bloodbar.charts.metric_icon(mut v, key, ink)
+                v.text("title", name, title)
+            }
+            v.row("reading", ui.Box { align: .Center, gap: 12.0 }) { mut v =>
+                v.text("value", current, number)
+                if now is .Some(a) && before is .Some(b) {
+                    let arrow = if current == previous { "→" } else if a > b { "↑" } else { "↓" }
+                    let badge = v.style(ui.Style { bg: .Some(ink.scale_alpha(0.12)), radius: 17.0, glass: .Pill, border: .Some(ink.scale_alpha(0.22)) })
+                    v.row("badge", ui.Box { w: .Fixed { pt: 34.0 }, h: .Fixed { pt: 34.0 }, justify: .Center, align: .Center, style: badge }) { mut v =>
+                        v.text("arrow", arrow, title)
+                    }
+                }
+            }
+            v.text("previous", "Previous: $previous", detail)
+        }
+    }
+}
+
+fn pulse(s: bloodbar.state.State, look: Look, mut v: ui.View<bloodbar.state.Msg>) {
+    let title = text_style(mut v, 17.0, ui.FACE_MEDIUM, look.p.text)
+    let accent = ui.Color.from_rgb(if s.glass is .Black { 0xaacaff } else { 0x1447cc }, 1.0)
+    v.col("pulse", ui.Box { h: .Fill, pad: ui.Insets.xy(22.0, 16.0), gap: 16.0 }) { mut v =>
+        v.row("header", ui.Box { h: .Fixed { pt: 26.0 }, gap: 8.0, align: .Center }) { mut v =>
+            bloodbar.charts.pulse_icon(mut v, accent)
+            v.text("brand", "BloodBar Pulse", title)
+            v.space()
+            button(mut v, look, "details", "Details", false, .Show { page: .Details })
+            ui.kit.icon_button(mut v, "settings", "Settings", "gearshape", .Sm, .Ghost, look.p.kit, .Show { page: .Settings })
+            ui.kit.icon_button(mut v, "quit", "Quit", "power", .Sm, .Ghost, look.p.kit, .Quit)
+            ui.kit.icon_button(mut v, "close", "Close", "xmark", .Sm, .Ghost, look.p.kit, .Close)
+        }
+        v.row("usage", split()) { mut v =>
+            let ram: Option<f64> = if s.memory is .Some(m) { .Some(m.fraction()) } else { .None }
+            metric(mut v, look, "cpu", "CPU", s.cpu, s.previous_cpu)
+            metric(mut v, look, "ram", "Memory", ram, s.previous_ram)
+        }
+        v.row("network", split()) { mut v =>
+            let down: Option<f64> = if s.network is .Some(r) { .Some(r.down) } else { .None }
+            let up: Option<f64> = if s.network is .Some(r) { .Some(r.up) } else { .None }
+            let old_down: Option<f64> = if s.previous_rate is .Some(r) { .Some(r.down) } else { .None }
+            let old_up: Option<f64> = if s.previous_rate is .Some(r) { .Some(r.up) } else { .None }
+            metric(mut v, look, "down", "Download", down, old_down)
+            metric(mut v, look, "up", "Upload", up, old_up)
+        }
+        let box = ui.Box { w: .Fixed { pt: 564.0 }, h: .Fixed { pt: 154.0 } }
+        let rim = card_glass(mut v, look)
+        v.stack("history", box) { mut v =>
+            bloodbar.charts.wash(mut v, 564.0, 154.0, false)
+            v.col("content", ui.Box { pad: ui.Insets.xy(18.0, 12.0), justify: .SpaceBetween, style: rim, ..box }) { mut v =>
+                v.row("controls", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                    v.text("label", "CPU history", title)
+                    if s.summary() is .Some(pair) {
+                        let (avg, peak) = pair
+                        v.text("stats", "Avg ${bloodbar.format.percent(avg)}   ·   Peak ${bloodbar.format.percent(peak)}", look.label)
+                    }
+                    v.space()
+                    interval(mut v, look, "short", "30s", true, s.flow.short)
+                    interval(mut v, look, "long", "2m", false, !s.flow.short)
+                }
+                bloodbar.charts.trace(mut v, s, accent, look.p.hairline)
+            }
+        }
     }
 }

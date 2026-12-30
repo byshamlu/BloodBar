@@ -1,0 +1,27 @@
+namespace bloodbar.format_tests
+
+test "shares and memory are rounded" {
+    assert bloodbar.format.percent(0.124) == "12%"
+    assert bloodbar.format.memory(bloodbar.memory.Usage { used: 10952166605, total: 17179869184 }) == "10.2/16 GB"
+}
+
+test "sizes and speeds pick a readable unit" {
+    assert bloodbar.format.disk(bloodbar.memory.Usage { used: 368000000000, total: 512000000000 }) == "368/512 GB"
+    assert bloodbar.format.app_memory(859832320) == "820 MB"
+    assert bloodbar.format.app_memory(1288490189) == "1.2 GB"
+    assert bloodbar.format.speed(0.0) == "0 KB/s"
+    assert bloodbar.format.speed(820000.0) == "820 KB/s"
+    assert bloodbar.format.speed(999600.0) == "1.0 MB/s"
+    assert bloodbar.format.speed(4200000.0) == "4.2 MB/s"
+    assert bloodbar.format.speed(125000000.0) == "125 MB/s"
+}
+
+test "menu bar speeds stay within four characters" {
+    assert bloodbar.format.short_speed(0.0) == "0K"
+    assert bloodbar.format.short_speed(820000.0) == "820K"
+    assert bloodbar.format.short_speed(999600.0) == "1.0M"
+    assert bloodbar.format.short_speed(4200000.0) == "4.2M"
+    assert bloodbar.format.short_speed(9960000.0) == "10M"
+    assert bloodbar.format.short_speed(125000000.0) == "125M"
+    assert bloodbar.format.short_speed(999600000.0) == "1.0G"
+}

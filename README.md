@@ -13,7 +13,6 @@ A small system monitor for the macOS menu bar, written in Blood. CPU use is bloo
 - **Menu bar:** CPU, memory and network speed. You choose which ones appear.
 - **Panel:** two minutes of CPU history, memory, disk, network, battery charge and health, and the three apps using the most memory.
 - **Two glasses:** Rose and Black, in Settings.
-- **English and Turkish,** following your macOS language.
 
 Everything is read on your Mac. BloodBar makes no network connections.
 
@@ -41,6 +40,33 @@ cd BloodBar
 ./packaging/build.sh
 ditto build/BloodBar.app /Applications/BloodBar.app
 open /Applications/BloodBar.app
+```
+
+### Wide prototype
+
+BloodBarWide opens with a two-column panel. Choose 30 seconds or 2 minutes for the CPU graph, average and peak. Bars show the share of physical memory used by each of the five largest apps. Both builds share menu bar and glass preferences.
+
+```sh
+./packaging/build.sh --wide
+open build/BloodBarWide.app
+```
+
+### Pulse
+
+The cards compare CPU, memory and transfer rates with the last sample. Open Details for storage, battery and apps. [Preview](design/pulse.svg)
+
+```sh
+./packaging/build.sh --pulse
+open build/BloodBarPulse.app
+```
+
+### Glass layout
+
+CPU history, memory and storage on macOS glass. Select light or dark glass in Settings. [Preview with sample data](design/glass.svg).
+
+```sh
+./packaging/build.sh --glass
+open build/BloodBarGlass.app
 ```
 
 ## Use

@@ -1,0 +1,8 @@
+/// Notifications from macOS. The bare binary can't send them, only the bundled app.
+namespace bloodbar.notify
+
+pub extern service Notifier {
+    /// Has macOS ask the user for permission, once.
+    fn ask() = "bb_notify_ask"
+    fn send(title: [u8], body: [u8]) = "bb_notify"
+}

@@ -15,6 +15,19 @@ bool bb_pref_get(const char *key, bool fallback) {
     }
 }
 
+int64_t bb_pref_get_number(const char *key, int64_t fallback) {
+    @autoreleasepool {
+        id value = [defaults() objectForKey:@(key)];
+        return [value isKindOfClass:[NSNumber class]] ? [value longLongValue] : fallback;
+    }
+}
+
+void bb_pref_set_number(const char *key, int64_t value) {
+    @autoreleasepool {
+        [defaults() setInteger:value forKey:@(key)];
+    }
+}
+
 void bb_pref_set(const char *key, bool value) {
     @autoreleasepool {
         [defaults() setBool:value forKey:@(key)];
