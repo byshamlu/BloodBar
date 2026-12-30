@@ -4,6 +4,10 @@
 
 macOS menü çubuğunda CPU, RAM ve ağ hızını; panelinde ayrıca disk, pil ve en çok bellek kullanan uygulamaları gösteren, Blood ile yazılmış küçük bir uygulama.
 
+![BloodBar paneli Rose, Black ve Graphite camda; CPU, bellek, disk, ağ, pil ve en çok bellek kullanan uygulamalar](docs/panel.png)
+
+*Panelin üç camı, örnek değerlerle.*
+
 ## Kurulum
 
 Apple Silicon bir Mac ve macOS 15 veya üstü gerekir.
@@ -13,43 +17,7 @@ Apple Silicon bir Mac ve macOS 15 veya üstü gerekir.
 3. Uygulamayı açın. Apple Developer ID ile imzalı olmadığı için macOS ilk seferde engeller; uyarıyı kapatın.
 4. **Sistem Ayarları → Gizlilik ve Güvenlik** sayfasında aşağı inip BloodBar için **Yine de Aç**'a basın.
 
-## Derleme ve çalıştırma
-
-Apple Silicon bir Mac, Xcode Command Line Tools ve Blood 0.0.27 gerekir.
-
-```sh
-./packaging/build.sh
-open build/BloodBar.app
-```
-
-### Geniş prototip
-
-BloodBarWide açıldığında iki sütunlu panel görünür. CPU grafiği, ortalama ve tepe değerleri için 30 saniye veya 2 dakika seçin. Sağdaki çubuklar en çok bellek kullanan beş uygulamanın toplam RAM içindeki payını gösterir. Standart uygulamayla menü çubuğu ve tema tercihlerini paylaşır.
-
-```sh
-./packaging/build.sh --wide
-open build/BloodBarWide.app
-```
-
-### Pulse
-
-Kartlar CPU, bellek ve ağ hızlarını bir önceki ölçümle karşılaştırır. Disk, pil ve uygulamalar için Details düğmesini kullanın. [Önizleme](design/pulse.svg)
-
-```sh
-./packaging/build.sh --pulse
-open build/BloodBarPulse.app
-```
-
-### Glass tasarımı
-
-Sistem camı üzerinde CPU geçmişini, bellek ve disk kullanımını gösterir. Settings içinden açık veya koyu cam seçebilirsiniz. [Örnek verilerle önizleme](design/glass.svg).
-
-```sh
-./packaging/build.sh --glass
-open build/BloodBarGlass.app
-```
-
-Kendi Mac'inizde derlediğiniz uygulama uyarı vermeden açılır.
+## Kullanım
 
 - **Sol tık:** Paneli açar veya kapatır. `Esc` ve başka bir yere tıklamak da kapatır.
 - **Sağ tık:** Settings ve Quit menüsünü açar.
@@ -67,6 +35,48 @@ BloodBar şu durumlarda bildirim gönderir:
 - Diskte 10 GB'tan az yer kalırsa
 
 Sınırları Settings'ten değiştirebilir, istemediğiniz uyarıyı kapatabilirsiniz. macOS bildirim iznini bir kez sorar; izin vermezseniz uyarılar görünmez.
+
+## Derleme ve çalıştırma
+
+Apple Silicon bir Mac, Xcode Command Line Tools ve Blood 0.0.27 gerekir.
+
+```sh
+./packaging/build.sh
+open build/BloodBar.app
+```
+
+Kendi Mac'inizde derlediğiniz uygulama uyarı vermeden açılır.
+
+## Diğer tasarımlar
+
+Üç deneme tasarımı aynı kaynaktan derlenir; indirilen pakette yoktur.
+
+### Wide
+
+BloodBarWide açıldığında iki sütunlu panel görünür. CPU grafiği, ortalama ve tepe değerleri için 30 saniye veya 2 dakika seçin. Sağdaki çubuklar en çok bellek kullanan beş uygulamanın toplam RAM içindeki payını gösterir. Standart uygulamayla menü çubuğu ve tema tercihlerini paylaşır.
+
+```sh
+./packaging/build.sh --wide
+open build/BloodBarWide.app
+```
+
+### Pulse
+
+Kartlar CPU, bellek ve ağ hızlarını bir önceki ölçümle karşılaştırır. Disk, pil ve uygulamalar için Details düğmesini kullanın. [Önizleme](design/pulse.svg)
+
+```sh
+./packaging/build.sh --pulse
+open build/BloodBarPulse.app
+```
+
+### Glass
+
+Sistem camı üzerinde CPU geçmişini, bellek ve disk kullanımını gösterir. Settings içinden açık veya koyu cam seçebilirsiniz. [Örnek verilerle önizleme](design/glass.svg).
+
+```sh
+./packaging/build.sh --glass
+open build/BloodBarGlass.app
+```
 
 ## Denetimler
 

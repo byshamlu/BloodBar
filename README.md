@@ -31,6 +31,18 @@ Everything is read on your Mac. BloodBar makes no network connections.
 
 You only do this once. If you'd rather not allow an unsigned app, build it yourself: an app built on your own Mac opens without a warning.
 
+## Use
+
+- **Click** the menu bar item to open or close the panel. `Esc` or a click elsewhere also closes it.
+- **Right-click** it for Settings and Quit.
+- **To start BloodBar at login,** add it in System Settings → General → Login Items.
+
+Network speeds are shortened in the menu bar: `↓820K` is 820 KB per second and `↓4.2M` is 4.2 MB per second. If they don't fit, they appear only in the panel. To make room, turn off CPU or memory in Settings.
+
+macOS asks once whether BloodBar may send notifications. Without permission, alerts don't appear.
+
+If Reduce Motion is on in macOS, the blood stays still.
+
 ## Build from source
 
 You need the Xcode Command Line Tools and Blood 0.0.27.
@@ -43,7 +55,11 @@ ditto build/BloodBar.app /Applications/BloodBar.app
 open /Applications/BloodBar.app
 ```
 
-### Wide prototype
+## Other layouts
+
+Three experimental layouts are built from the same source. They aren't in the download.
+
+### Wide
 
 BloodBarWide opens with a two-column panel. Choose 30 seconds or 2 minutes for the CPU graph, average and peak. Bars show the share of physical memory used by each of the five largest apps. Both builds share menu bar and glass preferences.
 
@@ -61,7 +77,7 @@ The cards compare CPU, memory and transfer rates with the last sample. Open Deta
 open build/BloodBarPulse.app
 ```
 
-### Glass layout
+### Glass
 
 CPU history, memory and storage on macOS glass. Select light or dark glass in Settings. [Preview with sample data](design/glass.svg).
 
@@ -69,18 +85,6 @@ CPU history, memory and storage on macOS glass. Select light or dark glass in Se
 ./packaging/build.sh --glass
 open build/BloodBarGlass.app
 ```
-
-## Use
-
-- **Click** the menu bar item to open or close the panel. `Esc` or a click elsewhere also closes it.
-- **Right-click** it for Settings and Quit.
-- **To start BloodBar at login,** add it in System Settings → General → Login Items.
-
-Network speeds are shortened in the menu bar: `↓820K` is 820 KB per second and `↓4.2M` is 4.2 MB per second. If they don't fit, they appear only in the panel. To make room, turn off CPU or memory in Settings.
-
-macOS asks once whether BloodBar may send notifications. Without permission, alerts don't appear.
-
-If Reduce Motion is on in macOS, the blood stays still.
 
 ## Develop
 
