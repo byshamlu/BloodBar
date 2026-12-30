@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menu bar stats, glass prototype</title>
+<style>
+:root{--ink:#f5f8fa;--soft:#ccd5dc;--line:#ffffff24;--track:#ffffff26;--tint:#121a24;--den:.58;--edge:#ffffff6b;--a:#1f9fc4;--b:#d9822b;--c:#9a7be0;--warn:#ff9d8a;--hot:#ffffff2e;--win:#161c24f5}
+.light{--ink:#10171d;--soft:#3b4852;--line:#0f1b2621;--track:#0f1b2624;--tint:#eef3f6;--den:.72;--edge:#ffffffd9;--a:#0a84a8;--b:#c2620a;--c:#7a55cc;--warn:#a52a12;--hot:#ffffff70;--win:#f8fafbf5}
+[data-glass=Clear]{--den:.46}.light[data-glass=Clear]{--den:.58}
+[data-glass=Dense]{--den:.84}.light[data-glass=Dense]{--den:.88}
+[hidden]{display:none!important}
+*{box-sizing:border-box;margin:0}
+body{height:100vh;min-height:680px;overflow:hidden;font:13px/18px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);background:#2c4656;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:default}
+:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+#wall{position:fixed;inset:0;width:100%;height:100%}
+
+/* Desktop */
+.bar{position:relative;z-index:2;height:32px;padding:0 10px;display:flex;align-items:center;color:#fff;text-shadow:0 0 5px #0007}
+.light .bar{color:#10171d;text-shadow:0 0 6px #fff9}
+.bar .app{font-weight:700;margin:0 16px 0 8px}
+.bar .menu{margin-right:16px}
+.items{margin-left:auto;display:flex;align-items:center;gap:2px}
+.items button{height:26px;padding:0 8px;border-radius:13px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.items button[aria-expanded=true]{background:var(--hot);box-shadow:inset 0 0 0 .5px var(--edge)}
+.items canvas{width:32px;height:16px}
+.items .net{display:grid;font-size:9.5px;line-height:11px;text-align:right;width:50px}
+.batt{width:25px;height:12px;border:1px solid;border-radius:4px;padding:1.5px;position:relative}
+.batt i{display:block;height:100%;border-radius:1.5px;background:currentColor}
+.batt::after{content:"";position:absolute;right:-3.5px;top:3px;width:1.5px;height:4px;background:currentColor;border-radius:0 1px 1px 0}
+.window{position:absolute;top:84px;left:max(24px,calc(50% - 520px));width:min(820px,calc(100% - 48px));height:min(560px,calc(100vh - 160px));border-radius:16px;background:var(--win);box-shadow:0 0 0 .5px #0006,0 24px 60px #0006;overflow:hidden}
+.window header{height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;color:var(--soft)}
+.window header i{width:12px;height:12px;border-radius:50%;background:var(--track)}
+.window header span{margin-left:10px}
+.window pre{padding:10px 24px;font:12.5px/21px ui-monospace,Menlo,monospace;color:var(--ink);opacity:.86}
+
+/* Glass */
+.panel{position:absolute;z-index:3;top:36px;width:300px;border-radius:22px;box-shadow:0 14px 36px #00000059}
+.lens{position:absolute;inset:0;border-radius:inherit;overflow:hidden;-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+.lens::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--tint);opacity:var(--den)}
+.lens::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(145deg,var(--edge),#ffffff1f 32%,#ffffff14 64%,var(--edge));mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.in{position:relative;padding:14px 16px 16px}
+@media (prefers-reduced-transparency:reduce){.lens{background:var(--win)}}
+
+.top{display:flex;align-items:baseline;justify-content:space-between}
+h2{font-size:13px;font-weight:600}
+.num{font-size:32px;line-height:36px;font-weight:500;letter-spacing:-.02em}
+.num small{font-size:16px;font-weight:500;letter-spacing:0;margin-left:2px;color:var(--soft)}
+.sub{color:var(--soft)}
+.seg{display:flex;border-radius:9px;background:var(--track);padding:2px;margin:14px 0 12px}
+.seg button{flex:1;height:22px;border-radius:7px;font-size:12px}
+.seg [aria-pressed=true]{background:var(--hot);font-weight:600;box-shadow:0 0 0 .5px var(--edge)}
+.chart{display:block;width:100%;height:76px}
+.scale{display:flex;justify-content:space-between;font-size:11px;line-height:16px;color:var(--soft);margin:4px 0 6px}
+section{border-top:1px solid var(--line);margin-top:12px;padding-top:11px}
+section h3{font-size:12px;font-weight:600;margin-bottom:5px}
+.row{display:flex;justify-content:space-between;gap:12px;line-height:22px}
+.row span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row b{font-weight:500;white-space:nowrap}
+.key::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2.5px;margin-right:7px;background:var(--k)}
+.cores{display:flex;gap:16px}
+.cores>div{flex:var(--n)}
+.cores .set{display:flex;gap:4px;height:38px}
+.cores .set i{flex:1;border-radius:4px;background:var(--track);display:flex;align-items:end;overflow:hidden}
+.cores .set i::before{content:"";width:100%;height:calc(var(--v)*1%);background:var(--a);border-radius:4px}
+.cores small{font-size:11px;color:var(--soft)}
+.meter{height:6px;border-radius:3px;background:var(--track);overflow:hidden;margin:1px 0 6px}
+.meter i{display:block;height:100%;border-radius:3px;background:var(--a);width:calc(var(--v)*1%)}
+.split{display:flex;gap:2px;height:12px;border-radius:4px;overflow:hidden;background:var(--track);margin:14px 0 8px}
+.split i{width:calc(var(--v)*1%);background:var(--k)}
+.temp{display:grid;grid-template-columns:92px 1fr 36px;align-items:center;gap:10px;line-height:23px}
+.temp .meter{margin:0}
+.temp b{font-weight:500;text-align:right}
+.warn{color:var(--warn);font-weight:600}
+
+
+footer{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin:12px 0 -8px;padding-top:7px}
+footer button:first-child{margin-left:-7px}footer button:last-child{margin-right:-7px}
+footer button,.step button,.cal button{border-radius:8px;padding:3px 7px}
+footer button:hover,.step button:hover,.cal button:hover,.over:hover{background:var(--track)}
+.over{display:grid;grid-template-columns:1fr 76px 64px;align-items:center;gap:10px;width:calc(100% + 16px);margin:0 -8px;padding:6px 8px;border-radius:10px;text-align:left}
+.over canvas{width:76px;height:24px}
+.over b{font-weight:500;text-align:right}
+.cal{display:flex;align-items:center;justify-content:space-between}
+.cal h3{margin:0;flex:1}
+.days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;line-height:26px;margin-top:4px}
+.days small{font-size:11px;color:var(--soft)}
+.days .today{background:var(--ink);color:var(--tint);border-radius:8px;font-weight:600}
+.opt{display:flex;align-items:center;gap:8px;min-height:28px}
+.opt>:first-child{flex:1}
+.opt .seg{margin:0;width:176px}
+.step{display:flex;align-items:center}
+.step output{width:46px;text-align:center}
+input[type=checkbox]{appearance:none;width:32px;height:19px;border-radius:10px;background:var(--track);position:relative;flex:none}
+input[type=checkbox]::after{content:"";position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0005;transition:transform .15s}
+input[type=checkbox]:checked{background:var(--a)}
+input[type=checkbox]:checked::after{transform:translateX(13px)}
+@media (prefers-reduced-motion:reduce){input[type=checkbox]::after{transition:none}}
+
+.pin{position:fixed;z-index:1;width:200px;border-radius:18px;box-shadow:0 10px 26px #0000004d;touch-action:none;user-select:none;-webkit-user-select:none}
+.pin .in{padding:10px 12px 12px}
+.pin canvas{display:block;width:100%;height:34px;margin-top:6px}
+.pin b{font-weight:600}
+.x{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none}
+.x:hover{background:var(--track)}
+.note{position:fixed;z-index:4;top:44px;width:300px;border-radius:18px;box-shadow:0 14px 36px #00000059}
+.note .in{padding:12px 12px 12px 16px;display:flex;gap:10px;align-items:center}
+.note .in>div{flex:1}
+.note strong{font-weight:600}
+.act{height:26px;padding:0 12px;border-radius:9px;background:var(--track)}
+.act:hover{background:var(--hot)}
+
+.stage{display:grid;grid-template-columns:14px 1fr auto 46px;align-items:center;gap:8px;line-height:24px}
+.stage b{font-weight:500}
+.stage b:last-child{text-align:right;color:var(--soft)}
+.stage.skip{color:var(--soft)}
+.fail{color:var(--warn)}
+.diag p{margin-bottom:6px}
+.diag pre{font:11px/17px ui-monospace,Menlo,monospace;white-space:pre-wrap;background:var(--track);border-radius:9px;padding:8px 10px;margin:6px 0 9px}
+#runs{display:block;width:100%;height:40px}
+.window mark{display:inline-block;width:100%;margin:0 -24px;padding:0 24px;box-sizing:content-box;background:color-mix(in srgb,var(--warn) 24%,transparent);color:inherit}
+
+.proto{position:fixed;z-index:4;left:16px;bottom:16px;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--win)}
+.proto .seg{margin:0}.proto .seg button{padding:0 11px;white-space:nowrap}
+@media (max-width:900px){.bar .menu,#i-clock{display:none}}
+@media (max-width:760px){.proto{flex-wrap:wrap;right:16px}}
+@media (max-width:560px){#i-blood span,.bar .app,#i-disk{display:none}.bar{padding:0 2px}.items button{padding:0 6px}}
+</style>
+</head>
+<body>
+<canvas id="wall" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+
+<div class="bar">
+  <span class="app">Editor</span><span class="menu">File</span><span class="menu">Edit</span><span class="menu">View</span><span class="menu">Window</span>
+  <div class="items" id="items">
+    <button id="i-overview" aria-label="Overview"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="5" height="5" rx="1.5"/><rect x="9" y="2" width="5" height="5" rx="1.5"/><rect x="2" y="9" width="5" height="5" rx="1.5"/><rect x="9" y="9" width="5" height="5" rx="1.5"/></svg></button>
+    <button id="i-cpu" aria-label="CPU"><canvas id="mini"></canvas><span data-k="cpuP"></span></button>
+    <button id="i-memory" aria-label="Memory"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="3"><circle cx="8" cy="8" r="6" opacity=".3"/><circle id="ring" cx="8" cy="8" r="6" pathLength="100" transform="rotate(-90 8 8)"/></svg><span data-k="memP"></span></button>
+    <button id="i-disk" aria-label="Disk"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M3.8 3h8.4L14 9v3.2a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9zM2 9h12"/><path d="M11 11.2h.6" stroke-linecap="round"/></svg><span>63%</span></button>
+    <button id="i-network" aria-label="Network"><span class="net"><span data-k="upS"></span><span data-k="downS"></span></span></button>
+    <button id="i-sensors" aria-label="Sensors"><span data-k="tempD"></span></button>
+    <button id="i-battery" aria-label="Battery"><span class="batt"><i style="width:82%"></i></span></button>
+    <button id="i-blood" aria-label="Blood"><svg width="13" height="16" viewBox="0 0 13 16" fill="currentColor"><path d="M6.5 1C8 4 11.5 6.8 11.5 10.2a5 5 0 0 1-10 0C1.5 6.8 5 4 6.5 1z"/></svg><span id="blood-word"></span></button>
+    <button id="i-clock" aria-label="Clock"><span id="clock"></span></button>
+  </div>
+</div>
+
+<div class="window" aria-hidden="true"><header><i></i><i></i><i></i><span id="file">cpu.blood</span></header><pre id="code">namespace bloodbar.cpu
+
+/// CPU time since boot, summed over all cores. The kernel&#x27;s counters are 32-bit and wrap.
+@derive(Copy, Eq, Show)
+pub struct Ticks {
+    pub user: u32
+    pub system: u32
+    pub idle: u32
+    pub nice: u32
+}
+
+@overflow(wrap)
+fn wrapping_delta(now: u32, before: u32) -&gt; u64 { (now - before).to_u64() }
+
+/// Busy share (0 to 1) of all cores between two readings, or `.None` if no time has passed.
+pub fn Ticks.usage_since(now: Ticks, before: Ticks) -&gt; Option&lt;f64&gt; {
+    let idle = wrapping_delta(now.idle, before.idle)
+    let busy = wrapping_delta(now.user, before.user)
+        + wrapping_delta(now.system, before.system)
+        + wrapping_delta(now.nice, before.nice)
+    let total = busy + idle
+    if total == 0 { return .None }
+    .Some(busy.to_f64() / total.to_f64())
+}</pre></div>
+<template id="tests">namespace bloodbar.metrics_tests
+
+test &quot;cpu usage is the busy share of the interval&quot; {
+    let before = bloodbar.cpu.Ticks { user: 100, system: 50, idle: 800, nice: 0 }
+    let now = bloodbar.cpu.Ticks { user: 120, system: 60, idle: 865, nice: 5 }
+    let .Some(usage) = now.usage_since(before) else { assert false; return }
+    assert std.f64.abs(usage - 0.35) &lt; 0.000001
+}
+
+test &quot;cpu usage survives a 32-bit counter wrap&quot; {
+    let before = bloodbar.cpu.Ticks { user: 4294967290, system: 0, idle: 4294967286, nice: 0 }
+    let now = bloodbar.cpu.Ticks { user: 4, system: 0, idle: 20, nice: 0 }
+    let .Some(usage) = now.usage_since(before) else { assert false; return }
+    assert std.f64.abs(usage - 0.25) &lt; 0.000001
+}
+
+test &quot;cpu usage is unknown when no time has passed&quot; {
+    let t = bloodbar.cpu.Ticks { user: 1, system: 2, idle: 3, nice: 4 }
+    assert t.usage_since(t) is .None
+}
+
+test &quot;memory used is app plus wired plus compressed&quot; {</template>
+<div class="panel" id="panel" role="dialog" hidden><div class="lens" id="lens"></div><div class="in" id="in"></div></div>
+<div class="note" id="note" role="status" hidden></div>
+<div class="proto">Simulated data <div class="seg" id="next" role="group" aria-label="Run Blood with this result"><button aria-pressed="true">Passing</button><button aria-pressed="false">Type error</button><button aria-pressed="false">Failed test</button></div> <button class="act" id="load">Run heavy load</button> <div class="seg" id="mode"><button aria-pressed="true">Dark</button><button aria-pressed="false">Light</button></div></div>
+
+<script>
+const $ = id => document.getElementById(id), N = 60
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647
+const RANGES = { '1 min': ['60 s ago', i => `${N - 1 - i} s ago`], '1 hour': ['1 h ago', i => `${N - 1 - i} min ago`], '24 hours': ['24 h ago', i => `${((N - 1 - i) * .4).toFixed(1)} h ago`] }
+
+/* ---- Simulated readings: a random walk with bursts ---- */
+function walker(mid, wobble, burst, lo, hi) {
+  let x = mid, kick = 0
+  return () => {
+    if (rnd() < .05) kick = burst * (.4 + rnd() * .6)
+    kick *= .8; x += (mid - x) * .2 + (rnd() - .5) * wobble
+    return clamp(x + kick, lo, hi)
+  }
+}
+const gens = {
+  user: walker(17, 9, 42, 3, 78), sys: walker(7, 4, 10, 2, 20),
+  press: walker(41, 4, 12, 20, 90),
+  read: walker(14, 16, 190, 0, 400), write: walker(9, 10, 120, 0, 300),
+  down: walker(1.6, 1.4, 9, .02, 20), up: walker(.3, .3, 1.8, .01, 5),
+  temp: walker(52, 4, 16, 38, 98), watts: walker(8, 3, 14, 3, 40),
+}
+const hist = {}
+for (const r in RANGES) { hist[r] = {}; for (const k in gens) hist[r][k] = Array.from({ length: N }, gens[k]) }
+const now = k => hist['1 min'][k][N - 1]
+const rate = m => m >= 10 ? Math.round(m) + ' MB/s' : m >= 1 ? m.toFixed(1) + ' MB/s' : Math.round(m * 1000) + ' KB/s'
+const short = m => m >= 1 ? m.toFixed(1) + ' MB' : Math.round(m * 1000) + ' KB'
+const cores = Array.from({ length: 10 }, () => 20)
+let app = 8.4
+const set = { unit: '°C', glass: 'Standard' }
+const deg = c => Math.round(set.unit === '°F' ? c * 1.8 + 32 : c)
+
+function readings() {
+  const cpu = now('user') + now('sys'), t = now('temp'), used = app + 2.3 + 1.4
+  return {
+    cpu: Math.round(cpu), cpuP: Math.round(cpu) + '%', user: Math.round(now('user')) + '%', sys: Math.round(now('sys')) + '%',
+    mem: Math.round(used / 16 * 100), memP: Math.round(used / 16 * 100) + '%', used: used.toFixed(1) + ' of 16 GB', app: app.toFixed(1) + ' GB', free: (16 - used).toFixed(1) + ' GB', press: Math.round(now('press')) + '%',
+    appV: app / 16 * 100,
+    read: rate(now('read')), write: rate(now('write')), down: rate(now('down')), up: rate(now('up')),
+    downS: '↓ ' + short(now('down')), upS: '↑ ' + short(now('up')),
+    temp: deg(t), tempD: deg(t) + '°', gpu: deg(t * .9) + '°', ssd: deg(38) + '°', bat: deg(31) + '°', palm: deg(29) + '°',
+    xcode: (now('user') * .62).toFixed(1) + '%', disk: rate(now('read') + now('write')), net: rate(now('down') + now('up')),
+    tempV: (t - 20) / .9, gpuV: (t * .9 - 20) / .9,
+    fan: Math.round(1350 + (t - 38) * 48).toLocaleString('en') + ' rpm', fanV: (t - 38) * 1.4 + 18,
+    watts: now('watts').toFixed(1) + ' W',
+    time: time(), ...Object.fromEntries(ZONES.map((z, i) => ['z' + i, time(z[1])])),
+    ...Object.fromEntries(cores.map((c, i) => ['c' + i, c])),
+  }
+}
+
+/* ---- Panels ---- */
+const row = (l, v, k) => `<div class="row"><span>${l}</span><b${k ? ` data-k="${k}"` : ''}>${v}</b></div>`
+const key = (l, v, c, k) => `<div class="row"><span class="key" style="--k:var(--${c})">${l}</span><b${k ? ` data-k="${k}"` : ''}>${v}</b></div>`
+const top_ = (name, k, unit, sub) => `<div class="top"><h2>${name}</h2>${sub}</div><div class="num"><span data-k="${k}"></span><small>${unit}</small></div>`
+const list = (title, rows) => `<section><h3>${title}</h3>${rows.map(r => row(...r)).join('')}</section>`
+const chart = () => `<div class="seg" id="ranges">${Object.keys(RANGES).map(r => `<button aria-pressed="${r === range}">${r}</button>`).join('')}</div><canvas class="chart" id="chart" role="img"></canvas><div class="scale" aria-live="off"><span id="from"></span><span id="to"></span></div>`
+const core = (a, b, name) => `<div style="--n:${b - a}"><div class="set">${Array.from({ length: b - a }, (_, i) => `<i data-v="c${a + i}"></i>`).join('')}</div><small>${name}</small></div>`
+const temp = (l, k, v) => `<div class="temp"><span>${l}</span><div class="meter"><i ${typeof v === 'string' ? `data-v="${v}"` : `style="--v:${v}"`}></i></div><b data-k="${k}"></b></div>`
+
+// The one line each reading gets in the overview and when pinned.
+const LINES = { cpu: ['CPU', 'cpuP'], memory: ['Memory pressure', 'press'], disk: ['Disk activity', 'disk'], network: ['Network', 'net'], sensors: ['CPU temperature', 'tempD'], battery: ['Power draw', 'watts'] }
+const ZONES = [['San Francisco', 'America/Los_Angeles'], ['London', 'Europe/London'], ['Tokyo', 'Asia/Tokyo']]
+const time = z => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: z })
+const X = '<svg width="8" height="8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 1l6 6M7 1L1 7"/></svg>'
+const segment = (id, all, on) => `<div class="seg" id="${id}">${all.map(o => `<button aria-pressed="${o === on}">${o}</button>`).join('')}</div>`
+const check = (attr, label, on) => `<input type="checkbox" role="switch" aria-label="${label}" ${attr} ${on ? 'checked' : ''}>`
+
+let month = 0
+function calendar() {
+  const t = new Date(), first = new Date(t.getFullYear(), t.getMonth() + month, 1), last = new Date(t.getFullYear(), t.getMonth() + month + 1, 0).getDate()
+  const cells = Array.from({ length: (first.getDay() + 6) % 7 }, () => '<span></span>')
+  for (let d = 1; d <= last; d++) cells.push(`<span${!month && d === t.getDate() ? ' class="today" aria-current="date"' : ''}>${d}</span>`)
+  while (cells.length < 42) cells.push('<span>&nbsp;</span>')
+  $('month').textContent = first.toLocaleDateString('en', { month: 'long', year: 'numeric' })
+  $('days').innerHTML = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => `<small>${d}</small>`).join('') + cells.join('')
+}
+
+/* An alert fires once after three seconds over its limit, then waits for the reading to drop. */
+const ALERTS = {
+  cpu: { name: 'CPU', limit: 80, step: 5, min: 50, max: 95, read: () => now('user') + now('sys'), fmt: v => Math.round(v) + '%' },
+  memory: { name: 'Memory pressure', limit: 85, step: 5, min: 50, max: 95, read: () => now('press'), fmt: v => Math.round(v) + '%' },
+  sensors: { name: 'CPU temperature', limit: 85, step: 5, min: 60, max: 100, read: () => now('temp'), fmt: v => deg(v) + '°' },
+}
+for (const a of Object.values(ALERTS)) Object.assign(a, { on: true, over: 0 })
+
+const PANELS = {
+  overview: { html: () => `<h2 style="margin-bottom:6px">Overview</h2>` + Object.entries(LINES).map(([n, [l, k]]) => `<button class="over" data-go="${n}"><span>${l}</span><canvas data-spark="${n}"></canvas><b data-k="${k}"></b></button>`).join('') },
+  clock: { html: () => `<div class="top"><h2>${new Date().toLocaleDateString('en', { weekday: 'long' })}</h2><span class="sub">${new Date().toLocaleDateString('en', { day: 'numeric', month: 'long' })}</span></div><div class="num" data-k="time"></div>` +
+    `<section><div class="cal"><h3 id="month"></h3><button data-month="-1" aria-label="Previous month">‹</button><button data-month="0">Today</button><button data-month="1" aria-label="Next month">›</button></div><div class="days" id="days"></div></section>` +
+    `<section><h3>World clocks</h3>${ZONES.map(([c], i) => row(c, '', 'z' + i)).join('')}</section>` },
+  blood: { html: () => '<div id="blood"></div>' },
+  settings: { html: () => `<h2>Settings</h2><section><h3>Show in menu bar</h3>${[...Object.keys(LINES), 'blood'].map(n => { const l = $('i-' + n).getAttribute('aria-label'); return `<div class="opt"><span>${l}</span>${check(`data-show="${n}"`, l, !$('i-' + n).hidden)}</div>` }).join('')}</section>` +
+    `<section><div class="opt"><span>Temperature</span>${segment('unit', ['°C', '°F'], set.unit)}</div><div class="opt" style="margin-top:6px"><span>Glass</span>${segment('glass', ['Clear', 'Standard', 'Dense'], set.glass)}</div></section>` +
+    `<section><h3>Alert when above</h3>${Object.entries(ALERTS).map(([n, a]) => `<div class="opt"><span>${a.name}</span><div class="step"><button data-step="-1" data-alert="${n}" aria-label="Lower ${a.name} limit">−</button><output id="limit-${n}">${a.fmt(a.limit)}</output><button data-step="1" data-alert="${n}" aria-label="Raise ${a.name} limit">+</button></div>${check(`data-alert="${n}"`, a.name + ' alert', a.on)}</div>`).join('')}</section>` },
+  cpu: { series: [['user', 'a', 'User'], ['sys', 'b', 'System']], max: 100, fmt: v => Math.round(v) + '%', html: () =>
+    top_('CPU', 'cpu', '%', '<span class="sub">Up 3 d 4 h</span>') + chart() + key('User', '', 'a', 'user') + key('System', '', 'b', 'sys') +
+    `<section><h3>Cores</h3><div class="cores">${core(0, 4, 'Efficiency')}${core(4, 10, 'Performance')}</div></section>` +
+    list('Processes', [['Xcode', '', 'xcode'], ['WindowServer', '2.4%'], ['Safari', '1.8%'], ['Music', '0.6%']]) },
+  memory: { series: [['press', 'a', 'Pressure']], max: 100, fmt: v => Math.round(v) + '%', html: () =>
+    top_('Memory', 'mem', '%', '<span class="sub" data-k="used"></span>') +
+    `<div class="split"><i data-v="appV" style="--k:var(--a)"></i><i style="--v:14.4;--k:var(--b)"></i><i style="--v:8.8;--k:var(--c)"></i></div>` +
+    key('Apps', '', 'a', 'app') + key('Wired', '2.3 GB', 'b') + key('Compressed', '1.4 GB', 'c') + key('Free', '', 'track', 'free') +
+    `<section>${row('Pressure', '', 'press')}${chart()}</section>` +
+    list('Processes', [['Xcode', '2.6 GB'], ['Safari', '1.9 GB'], ['WindowServer', '740 MB']]) },
+  disk: { series: [['read', 'a', 'Read'], ['write', 'b', 'Write']], mirror: true, fmt: rate, html: () =>
+    `<h2>Disks</h2><div style="margin-top:8px">${row('Macintosh HD', '181 GB free')}<div class="meter"><i style="--v:63"></i></div>${row('Backup', '1.2 TB free')}<div class="meter"><i style="--v:40"></i></div></div>` +
+    `<section><h3>Activity</h3>${chart()}${key('Read', '', 'a', 'read')}${key('Write', '', 'b', 'write')}</section>` +
+    list('Processes', [['Xcode', '8.1 MB/s'], ['mds_stores', '2.4 MB/s'], ['Photos', '310 KB/s']]) },
+  network: { series: [['up', 'b', 'Upload'], ['down', 'a', 'Download']], mirror: true, fmt: rate, html: () =>
+    `<div class="top"><h2>Network</h2><span class="sub">Wi-Fi</span></div>` + chart() + key('Upload', '', 'b', 'up') + key('Download', '', 'a', 'down') +
+    list('Today', [['Downloaded', '4.8 GB'], ['Uploaded', '612 MB']]) + list('Connection', [['Local IP', '192.168.1.24'], ['Link speed', '866 Mbps']]) +
+    list('Processes', [['Safari', '920 KB/s'], ['Music', '310 KB/s'], ['cloudd', '44 KB/s']]) },
+  sensors: { series: [['temp', 'b', 'CPU']], max: 110, fmt: v => deg(v) + ' ' + set.unit, html: () =>
+    top_('CPU temperature', 'temp', set.unit, '') + chart() +
+    `<section><h3>Temperatures</h3>${temp('CPU', 'tempD', 'tempV')}${temp('GPU', 'gpu', 'gpuV')}${temp('SSD', 'ssd', 20)}${temp('Battery', 'bat', 12)}${temp('Palm rest', 'palm', 10)}</section>` +
+    `<section><h3>Fans</h3>${row('Left', '', 'fan')}<div class="meter"><i data-v="fanV"></i></div>${row('Right', '', 'fan')}<div class="meter"><i data-v="fanV"></i></div></section>` },
+  battery: { series: [['watts', 'a', 'Power']], max: 40, fmt: v => v.toFixed(1) + ' W', html: () =>
+    `<div class="top"><h2>Battery</h2><span class="sub">6 h 12 min left</span></div><div class="num">82<small>%</small></div><div class="meter" style="margin-top:10px"><i style="--v:82"></i></div>` +
+    `<section>${row('Power draw', '', 'watts')}${chart()}</section>` +
+    list('Condition', [['Health', '94%'], ['Cycles', '187'], ['Source', 'Battery']]) +
+    list('Using the most energy', [['Xcode', 'High'], ['Safari', 'Medium']]) },
+}
+
+/* ---- Charts: sixty columns, stacked or mirrored around a middle line ---- */
+const css = n => getComputedStyle(document.body).getPropertyValue(n).trim()
+let range = '1 min', open = null, hover = null
+function fit(c) {
+  const d = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext('2d')
+  if (c.width !== Math.round(w * d)) c.width = Math.round(w * d)
+  if (c.height !== Math.round(h * d)) c.height = Math.round(h * d)
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h)
+  return [g, w, h]
+}
+function nice(x) { const p = 10 ** Math.floor(Math.log10(x)); return [1, 2, 5, 10].find(m => m * p >= x) * p }
+function drawSpark(c) {
+  const p = PANELS[c.dataset.spark], [g, w, h] = fit(c), n = Math.floor(w / 4), data = p.series.map(s => hist['1 min'][s[0]].slice(-n))
+  const max = p.max || nice(Math.max(...data[0].map((v, i) => v + data[1][i])))
+  for (let i = 0; i < n; i++) {
+    let y = h
+    p.series.forEach((s, j) => { const len = Math.max(1, data[j][i] / max * (h - 1)); g.fillStyle = css('--' + s[1]); g.fillRect(i * 4, y - len, 3, len); y -= len + 1 })
+  }
+}
+function drawChart() {
+  const c = $('chart'); if (!c) return
+  const p = PANELS[open], data = p.series.map(s => hist[range][s[0]]), [g, w, h] = fit(c), step = (w + 1) / N, bw = step - 1.2
+  const max = p.max || nice(Math.max(...data.flat()))
+  g.fillStyle = css('--line')
+  for (const y of p.mirror ? [0, h / 2 - .5, h - 1] : [0, h / 2, h - 1]) g.fillRect(0, y, w, 1)
+  for (let i = 0; i < N; i++) {
+    const x = i * step
+    g.globalAlpha = hover == null || hover === i ? 1 : .4
+    let y = h - 1
+    p.series.forEach((s, j) => {
+      const full = p.mirror ? h / 2 - 2 : h - 1, len = Math.max(1, data[j][i] / max * full)
+      g.fillStyle = css('--' + s[1]); g.beginPath()
+      if (p.mirror) g.roundRect(x, j ? h / 2 + 1 : h / 2 - 1 - len, bw, len, j ? [0, 0, 1.5, 1.5] : [1.5, 1.5, 0, 0])
+      else { g.roundRect(x, y - len, bw, len, [1.5, 1.5, 0, 0]); y -= len + 1 }
+      g.fill()
+    })
+  }
+  g.globalAlpha = 1
+  $('from').textContent = hover == null ? RANGES[range][0] : hover === N - 1 ? 'Now' : RANGES[range][1](hover)
+  $('to').textContent = hover == null ? '0 to ' + p.fmt(max) : p.series.map((s, j) => `${s[2]} ${p.fmt(data[j][hover])}`).join(', ')
+  c.setAttribute('aria-label', `${p.series.map(s => s[2]).join(' and ')} over ${range}`)
+}
+function drawMini() {
+  const [g, w, h] = fit($('mini')), u = hist['1 min']
+  g.fillStyle = getComputedStyle($('mini')).color
+  for (let i = 0; i < 11; i++) { const k = N - 11 + i, v = Math.max(1, (u.user[k] + u.sys[k]) / 100 * h); g.fillRect(i * 3, h - v, 2, v) }
+}
+function paint() {
+  const r = readings()
+  document.querySelectorAll('[data-k]').forEach(e => e.textContent = r[e.dataset.k])
+  document.querySelectorAll('[data-v]').forEach(e => e.style.setProperty('--v', clamp(r[e.dataset.v], 1, 100)))
+  $('ring').setAttribute('stroke-dasharray', r.mem + ' 100')
+  for (const n in ALERTS) $('i-' + n).lastElementChild.className = ALERTS[n].on && ALERTS[n].over >= 3 ? 'warn' : ''
+  $('clock').textContent = new Date().toLocaleString('en', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).replace(/,/g, '')
+  drawMini(); drawChart()
+  document.querySelectorAll('[data-spark]').forEach(drawSpark)
+  drawRuns()
+}
+
+/* ---- Glass: the middle is frosted, the rim bends what lies behind it ---- */
+const chromium = !!navigator.userAgentData || /Chrome\//.test(navigator.userAgent)
+let lensId = 0
+function grind(el, R) {
+  if (!chromium) return
+  const lens = el.querySelector('.lens'), w = el.offsetWidth, h = el.offsetHeight
+  const S = 2, W = Math.ceil(w / S), H = Math.ceil(h / S), BAND = 20
+  const make = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); return [c, g, g.createImageData(W, H)] }
+  const [mc, mg, map] = make(), [ec, eg, edge] = make()
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const px = (x + .5) * S - w / 2, py = (y + .5) * S - h / 2
+    const qx = Math.abs(px) - w / 2 + R, qy = Math.abs(py) - h / 2 + R
+    const ox = Math.max(qx, 0), oy = Math.max(qy, 0), len = Math.hypot(ox, oy)
+    const depth = R - len - Math.min(Math.max(qx, qy), 0)
+    let nx = 0, ny = 0
+    if (len > 0) { nx = ox / len; ny = oy / len } else if (qx > qy) nx = 1; else ny = 1
+    const t = clamp(1 - depth / BAND, 0, 1), bend = 1 - Math.sqrt(1 - t * t), i = (y * W + x) * 4
+    map.data[i] = 127.5 - Math.sign(px) * nx * bend * 127; map.data[i + 1] = 127.5 - Math.sign(py) * ny * bend * 127; map.data[i + 2] = 128; map.data[i + 3] = 255
+    edge.data[i + 3] = 255 * t * t * (3 - 2 * t)
+  }
+  mg.putImageData(map, 0, 0); eg.putImageData(edge, 0, 0)
+  const id = 'lens' + ++lensId, box = `x="0" y="0" width="${w}" height="${h}"`
+  $(el.dataset.lens)?.remove(); el.dataset.lens = id
+  $('defs').insertAdjacentHTML('beforeend', `<filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" ${box} color-interpolation-filters="sRGB">
+    <feImage href="${mc.toDataURL()}" ${box} preserveAspectRatio="none" result="map"/><feImage href="${ec.toDataURL()}" ${box} preserveAspectRatio="none" result="edge"/>
+    <feGaussianBlur in="SourceGraphic" stdDeviation="16" result="frost"/><feGaussianBlur in="SourceGraphic" stdDeviation="1" result="clear"/>
+    <feDisplacementMap in="clear" in2="map" scale="70" xChannelSelector="R" yChannelSelector="G" result="bent"/>
+    <feComposite in="bent" in2="edge" operator="in" result="rim"/><feMerge result="all"><feMergeNode in="frost"/><feMergeNode in="rim"/></feMerge>
+    <feColorMatrix in="all" type="saturate" values="1.5"/></filter>`)
+  lens.style.backdropFilter = `url(#${id})`
+}
+
+/* ---- Behavior: like a macOS menu, so nothing animates ---- */
+// Settings and hidden items have no place of their own in the menu bar.
+const anchor = name => $('i-' + name)?.offsetParent ? $('i-' + name) : $('i-overview')
+const buttons = [...$('items').querySelectorAll('button')]
+function show(name) {
+  open = name; hover = null
+  buttons.forEach(b => b.setAttribute('aria-expanded', !!name && b === anchor(name)))
+  const p = $('panel'); p.hidden = !name
+  if (!name) { $('in').innerHTML = ''; placeNote(); return }
+  p.setAttribute('aria-label', name[0].toUpperCase() + name.slice(1))
+  $('in').innerHTML = PANELS[name].html() + `<footer>${LINES[name] ? `<button data-pin="${name}">${pins[name] ? 'Remove from desktop' : 'Pin to desktop'}</button>` : name === 'blood' ? '<button id="again">Run again</button>' : '<span></span>'}${name === 'settings' ? '<button data-go="overview">Done</button>' : '<button data-go="settings">Settings</button>'}</footer>`
+  if (name === 'clock') { month = 0; calendar() }
+  if (name === 'blood') drawBlood()
+  paint()
+  place()
+  grind(p, 22); placeNote()
+  const c = $('chart'); if (!c) return
+  c.onpointermove = e => { hover = clamp(Math.floor(e.offsetX / c.clientWidth * N), 0, N - 1); drawChart() }
+  c.onpointerleave = () => { hover = null; drawChart() }
+  $('ranges').onclick = e => {
+    if (e.target.tagName !== 'BUTTON') return
+    range = e.target.textContent
+    for (const x of $('ranges').children) x.setAttribute('aria-pressed', x === e.target)
+    drawChart()
+  }
+}
+// Moving onto an item opens it. The click that follows must not close it again.
+let slid = 0
+function place() { $('panel').style.left = Math.round(clamp(anchor(open).getBoundingClientRect().left, 8, W() - 308)) + 'px' }
+buttons.forEach(b => {
+  const name = b.id.slice(2)
+  b.setAttribute('aria-expanded', false)
+  b.onclick = () => { if (open !== name) show(name); else if (performance.now() - slid > 400) show(null) }
+  b.onpointerenter = e => { if (open && open !== name && e.pointerType === 'mouse') { slid = performance.now(); show(name) } }
+})
+document.addEventListener('pointerdown', e => { if (open && !e.target.closest('.panel,.items,.proto,.note')) show(null) })
+document.addEventListener('keydown', e => {
+  if (!open) return
+  if (e.key === 'Escape') { const b = anchor(open); show(null); b.focus() }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    const on = buttons.filter(b => b.offsetParent), i = on.indexOf(anchor(open))
+    const b = on[(i + (e.key === 'ArrowRight' ? 1 : on.length - 1)) % on.length]; show(b.id.slice(2)); b.focus()
+  }
+})
+$('mode').onclick = e => {
+  if (e.target.tagName !== 'BUTTON') return
+  document.body.classList.toggle('light', e.target.textContent === 'Light')
+  for (const x of $('mode').children) x.setAttribute('aria-pressed', x === e.target)
+  wall(); paint()
+}
+
+$('in').onclick = e => {
+  const b = e.target.closest('button,input'); if (!b) return
+  const d = b.dataset, kind = b.parentNode.id
+  if (b.id === 'again') run()
+  if (d.go) { show(d.go); (d.go === 'settings' ? $('in').querySelector('input') : anchor(d.go)).focus({ focusVisible: false }) }
+  if (d.pin) { pins[d.pin] ? unpin(d.pin) : pin(d.pin); b.textContent = pins[d.pin] ? 'Remove from desktop' : 'Pin to desktop' }
+  if (d.month) { month = +d.month && month + +d.month; calendar() }
+  if (d.show) { $('i-' + d.show).hidden = !b.checked; place() }
+  if (d.alert) {
+    const a = ALERTS[d.alert]
+    if (d.step) { a.limit = clamp(a.limit + d.step * a.step, a.min, a.max); $('limit-' + d.alert).textContent = a.fmt(a.limit) } else a.on = b.checked
+    a.over = 0; paint()
+  }
+  if (kind === 'unit' || kind === 'glass') {
+    set[kind] = b.textContent; document.body.dataset.glass = set.glass
+    for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b)
+    for (const n in ALERTS) $('limit-' + n).textContent = ALERTS[n].fmt(ALERTS[n].limit)
+    paint()
+  }
+}
+
+/* ---- Pinned readings: drag them, or focus one and use the arrow keys ---- */
+const pins = {}
+const W = () => document.documentElement.clientWidth
+function movePin(el, x, y) { el.style.left = clamp(x, 8, W() - 208) + 'px'; el.style.top = clamp(y, 40, innerHeight - el.offsetHeight - 8) + 'px' }
+function pin(name) {
+  const el = document.createElement('div'), [label, k] = LINES[name]
+  el.className = 'pin'; el.tabIndex = 0; el.setAttribute('role', 'group'); el.setAttribute('aria-label', label)
+  el.innerHTML = `<div class="lens"></div><div class="in"><div class="top" style="align-items:center"><span>${label}</span><button class="x" aria-label="Remove ${label}">${X}</button></div><b data-k="${k}"></b><canvas data-spark="${name}"></canvas></div>`
+  document.body.append(el); pins[name] = el
+  // First free place: along the bottom, then the row above.
+  const per = Math.max(1, Math.floor((W() - 24) / 208)), h = el.offsetHeight, taken = Object.values(pins).filter(o => o !== el)
+  for (let i = 0; ; i++) {
+    movePin(el, W() - 208 * (i % per + 1) - 8, innerHeight - 72 - (h + 8) * (Math.floor(i / per) + 1))
+    if (i > 11 || !taken.some(o => Math.abs(o.offsetLeft - el.offsetLeft) < 200 && Math.abs(o.offsetTop - el.offsetTop) < h)) break
+  }
+  grind(el, 18); paint()
+  el.querySelector('.x').onclick = () => { unpin(name); if (open === name) show(name) }
+  el.onpointerdown = e => {
+    if (e.button || e.target.closest('.x')) return
+    const dx = e.clientX - el.offsetLeft, dy = e.clientY - el.offsetTop
+    el.setPointerCapture(e.pointerId)
+    el.onpointermove = m => movePin(el, m.clientX - dx, m.clientY - dy)
+    el.onlostpointercapture = () => { el.onpointermove = null }
+  }
+  el.onkeydown = e => {
+    const by = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[e.key]
+    if (!by || e.target !== el) return
+    e.preventDefault(); e.stopPropagation(); movePin(el, el.offsetLeft + by[0], el.offsetTop + by[1])
+  }
+}
+function unpin(name) { $(pins[name].dataset.lens)?.remove(); pins[name].remove(); delete pins[name] }
+
+/* ---- Alerts ---- */
+let noteTimer
+const queue = []
+function placeNote() { $('note').style.left = Math.max(8, open ? $('panel').offsetLeft - 308 : W() - 308) + 'px' }
+// `still` says whether a queued note is worth showing when its turn comes.
+function say(title, sub, go, still) {
+  const n = $('note')
+  if (!n.hidden) { queue.push([title, sub, go, still]); return }
+  n.innerHTML = `<div class="lens"></div><div class="in"><div><strong>${title}</strong><div class="sub">${sub}</div></div><button class="act">Show</button><button class="x" aria-label="Dismiss">${X}</button></div>`
+  n.hidden = false; placeNote(); grind(n, 18)
+  const hide = () => { clearTimeout(noteTimer); n.hidden = true; let next; while ((next = queue.shift()) && !next[3]()); if (next) say(...next) }, wait = () => { clearTimeout(noteTimer); noteTimer = setTimeout(hide, 6000) }
+  n.querySelector('.act').onclick = () => { hide(); show(go) }
+  n.querySelector('.x').onclick = hide
+  n.onpointerenter = () => clearTimeout(noteTimer); n.onpointerleave = wait
+  wait()
+}
+function checkAlerts() {
+  for (const [name, a] of Object.entries(ALERTS)) {
+    a.over = a.on && a.read() > a.limit ? a.over + 1 : 0
+    if (a.over === 3) say(`${a.name} is at ${a.fmt(a.read())}`, `Above ${a.fmt(a.limit)} for 3 seconds`, name, () => a.over)
+  }
+}
+let load = 0, boost = 0
+$('load').onclick = () => { load = 15 }
+
+/* ---- Blood: what `blood check`, `lint`, `test` and `build` report for this project.
+   Counts, times and messages are copied from real runs of Blood 0.0.27. ---- */
+const STAGES = [['check', 'Check', .03, 500], ['lint', 'Lint', .26, 500], ['test', 'Test', 1.32, 1300], ['build', 'Build', 4.32, 2400]]
+const MODULES = [['alerts', 9], ['blood', 7], ['format', 3], ['metrics', 10], ['state', 9]]
+const LINTS = [['large_copy_struct', 4], ['bool_param_flag', 2], ['swappable_str_params', 2]]
+const FAULTS = {
+  'Type error': { stage: 'check', word: '1 error', title: 'Type error', file: 'cpu.blood', line: 22, was: 'return .None', now: 'return 0',
+    at: 'src/core/cpu.blood:22:28', text: 'Expected <b>Option&lt;f64&gt;</b>, found <b>u64</b>' },
+  'Failed test': { stage: 'test', word: '1 failed', title: '1 test failed', file: 'metrics_tests.blood', line: 7, was: '0.35', now: '0.45',
+    at: 'src/core/metrics_tests.blood:7', text: 'cpu usage is the busy share of the interval' },
+}
+const ICONS = { ok: '<path d="M2.5 7.5l3 3 6-7"/>', fail: '<path d="M3 3l8 8M11 3l-8 8"/>', skip: '<path d="M4 7h6"/>', run: '<circle cx="7" cy="7" r="4.5"/>' }
+const icon = k => `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`
+const SOURCES = { 'cpu.blood': $('code').textContent, 'metrics_tests.blood': $('tests').content.textContent }
+const blood = { next: 'Passing', fault: null, busy: false, at: time(), stage: Object.fromEntries(STAGES.map(([k, , s]) => [k, { is: 'ok', s }])) }
+// The last twenty runs: seconds, and the stage that failed. A cached build takes about a second and a half in all.
+const runs = Array.from({ length: 20 }, (_, i) => { const f = [6, 13, 14].includes(i); return { s: f ? .3 + rnd() : rnd() < .5 ? 1.6 + rnd() * .4 : 5.4 + rnd() * 1.2, fail: f && (i === 6 ? 'test' : 'check') } })
+let runHover = null
+
+function editor(f) {
+  $('file').textContent = f ? f.file : 'cpu.blood'
+  if (!f) { $('code').textContent = SOURCES['cpu.blood']; return }
+  $('code').replaceChildren(...SOURCES[f.file].split('\n').flatMap((l, i) => {
+    if (i !== f.line - 1) return [l + '\n']
+    const m = document.createElement('mark'); m.textContent = l.replace(f.was, f.now); return [m, '\n']
+  }))
+}
+function word() {
+  const b = blood, el = $('blood-word'), now = STAGES.find(([k]) => b.stage[k].is === 'run')
+  el.textContent = now ? now[1] : b.fault ? b.fault.word : 'OK'; el.className = !now && b.fault ? 'warn' : ''
+  if (open) place()
+}
+function drawBlood() {
+  word()
+  if (open !== 'blood') return
+  const b = blood, f = b.fault, said = { ok: '', fail: 'Failed', skip: 'Not run', run: 'Running' }
+  const note = k => b.stage[k].is !== 'ok' ? said[b.stage[k].is] : k === 'test' ? '38 passed' : k === 'lint' ? '8 suggestions' : 'OK'
+  const code = f && SOURCES[f.file].split('\n')[f.line - 1].trim().replace(f.was, f.now).replace(/</g, '&lt;')
+  $('blood').innerHTML = `<div class="top"><h2>bloodbar</h2><span class="sub">Blood 0.0.27</span></div>
+    <div class="num" style="font-size:24px">${b.busy ? 'Running' : f ? f.title : 'All passing'}</div>
+    <div class="sub">${b.busy ? 'Started' : 'Finished'} at ${b.at}</div>
+    <section>${STAGES.map(([k, l]) => { const s = b.stage[k]; return `<div class="stage ${s.is}">${icon(s.is)}<span>${l}</span><b>${note(k)}</b><b>${s.is === 'ok' || s.is === 'fail' ? s.s.toFixed(2) + ' s' : ''}</b></div>` }).join('')}</section>` +
+    (f ? `<section class="diag"><h3>${f.at.replace('src/core/', '')}</h3><p>${f.text}</p><pre>${code}</pre><button class="act" id="reveal">Show in editor</button></section>` : '') +
+    `<section><h3>Last 20 runs</h3><canvas id="runs" role="img" aria-label="Duration of the last 20 runs, ${runs.filter(r => r.fail).length} failed"></canvas><div class="scale" style="margin-bottom:0"><span id="run-a"></span><span id="run-b"></span></div></section>` +
+    (f && f.stage === 'check' ? '' : list('Tests', f ? [['metrics', '9 of 10 passed'], ['Other modules', '28 of 28 passed']] : MODULES)) +
+    (f ? '' : list('Lint suggestions', LINTS))
+  if (f) $('reveal').onclick = () => { editor(f); show(null) }
+  const c = $('runs')
+  c.onpointermove = e => { runHover = clamp(Math.floor(e.offsetX / c.clientWidth * 20), 0, 19); drawRuns() }
+  c.onpointerleave = () => { runHover = null; drawRuns() }
+  drawRuns(); grind($('panel'), 22)
+}
+function drawRuns() {
+  const c = $('runs'); if (!c) return
+  const [g, w, h] = fit(c), step = (w + 3) / 20, max = Math.max(...runs.map(r => r.s))
+  runs.forEach((r, i) => {
+    const len = Math.max(3, r.s / max * h)
+    g.globalAlpha = runHover == null || runHover === i ? 1 : .4
+    g.fillStyle = css(r.fail ? '--warn' : '--a'); g.beginPath(); g.roundRect(i * step, h - len, step - 3, len, [2.5, 2.5, 0, 0]); g.fill()
+  })
+  const r = runs[runHover ?? 19], ago = 19 - (runHover ?? 19)
+  $('run-a').textContent = runHover == null ? `${runs.filter(r => r.fail).length} failed` : ago ? `${ago} run${ago > 1 ? 's' : ''} ago` : 'Latest'
+  $('run-b').textContent = (r.fail ? `Failed in ${r.fail}, ` : runHover == null ? 'Latest ' : '') + r.s.toFixed(r.s < 1 ? 2 : 1) + ' s'
+}
+async function run() {
+  const b = blood; if (b.busy) return
+  const was = b.fault, f = FAULTS[b.next] || null
+  b.busy = true; b.fault = null; b.at = time(); if (!f || was !== f) editor(null)
+  for (const [k] of STAGES) b.stage[k] = { is: 'skip' }
+  if ($('again')) $('again').disabled = true
+  let total = 0
+  for (const [k, , s, ms] of STAGES) {
+    b.stage[k] = { is: 'run' }; drawBlood()
+    await new Promise(done => setTimeout(done, ms))
+    const bad = f && f.stage === k
+    b.stage[k] = { is: bad ? 'fail' : 'ok', s }; total += s
+    if (bad) break
+  }
+  b.busy = false; b.fault = f; b.at = time()
+  runs.push({ s: total, fail: f && f.stage }); runs.shift()
+  if ($('again')) $('again').disabled = false
+  drawBlood()
+  if (f && open !== 'blood') say(f.title, f.at.replace('src/core/', ''), 'blood', () => blood.fault)
+}
+$('next').onclick = e => {
+  if (e.target.tagName !== 'BUTTON' || blood.busy) return
+  blood.next = e.target.textContent
+  for (const x of $('next').children) x.setAttribute('aria-pressed', x === e.target)
+  run()
+}
+
+/* ---- Wallpaper: ridges in haze ---- */
+function wall() {
+  const [g, w, h] = fit($('wall')), light = document.body.classList.contains('light')
+  const mix = (a, b, t) => `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * t))})`
+  const sky = g.createLinearGradient(0, 0, 0, h * .75)
+  ;(light ? ['#7fb4cc', '#c5dcdf', '#f5dfc0'] : ['#173247', '#3f6f80', '#e0a070']).forEach((c, i) => sky.addColorStop(i / 2, c))
+  g.fillStyle = sky; g.fillRect(0, 0, w, h)
+  g.fillStyle = light ? '#fff6e2' : '#ffd9a3'; g.beginPath(); g.arc(w * .8, h * .4, h * .06, 0, 7); g.fill()
+  const far = light ? [168, 194, 198] : [176, 128, 112], near = light ? [44, 92, 104] : [14, 32, 44]
+  for (let k = 0; k < 7; k++) {
+    const base = h * (.44 + k * .085), amp = h * (.1 - k * .006)
+    g.fillStyle = mix(far, near, k / 6); g.beginPath(); g.moveTo(0, h)
+    for (let x = 0; x <= w + 4; x += 4) {
+      const u = x / 260 + k * 9.7
+      g.lineTo(x, base - amp * (Math.sin(u) * .5 + Math.sin(u * 2.3 + k) * .28 + Math.abs(Math.sin(u * 4.1)) * .16 + Math.sin(u * 11) * .04))
+    }
+    g.lineTo(w, h); g.fill()
+  }
+}
+
+setInterval(() => {
+  for (const k in gens) { hist['1 min'][k].push(gens[k]()); hist['1 min'][k].shift() }
+  boost += ((load-- > 0) - boost) * .4
+  for (const [k, top] of [['user', 88], ['sys', 8], ['temp', 93], ['watts', 34]]) { const a = hist['1 min'][k]; a[N - 1] += (top - a[N - 1]) * boost }
+  const cpu = now('user') + now('sys')
+  cores.forEach((_, i) => cores[i] = clamp(cpu * (i < 4 ? 1.4 : .8) + (rnd() - .5) * 26, 2, 100))
+  app = clamp(app + (rnd() - .5) * .15, 7.6, 9.4)
+  checkAlerts()
+  if (hover == null) paint()
+}, 1000)
+addEventListener('resize', () => { wall(); show(open); for (const el of Object.values(pins)) movePin(el, el.offsetLeft, el.offsetTop) })
+wall(); word(); show('blood')
+</script>
+</body>
+</html>

@@ -5,43 +5,53 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BloodBar panel prototype</title>
 <style>
-:root{--g1:255,250,250;--g2:255,234,236;--glass:rgba(255,255,255,.26);--rim:rgba(255,255,255,.75);--ink:#2a0508;--soft:#5c1822;--blood:#c20e1b;--line:rgba(90,8,18,.18);--mono:ui-monospace,"SF Mono",Menlo,monospace}
+:root{--g1:255,250,250;--g2:255,234,236;--glass:rgba(255,255,255,.26);--rim:rgba(255,255,255,.75);--ink:#2a0508;--soft:#5c1822;--blood:#c20e1b;--line:rgba(90,8,18,.18);--text:Optima;--num:400 46px/54px Optima;--track:-.03em}
 *{box-sizing:border-box;margin:0}
 body{min-height:100vh;font:13px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);background:#b98088;display:grid;place-items:center;padding:40px 16px 96px;overflow-x:hidden}
 #wall{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
 .night{--ink:#fff1f2;--soft:#f6c3c8;--line:rgba(255,210,214,.28)}
-.panel{color:var(--ink);position:relative;border-radius:24px;width:360px;max-width:100%;background:linear-gradient(160deg,rgba(var(--g1),var(--a1)),rgba(var(--g2),var(--a2)));-webkit-backdrop-filter:blur(var(--blur)) saturate(1.5);backdrop-filter:blur(var(--blur)) saturate(1.5);border:1px solid rgba(255,255,255,.65);box-shadow:0 24px 60px rgba(50,0,8,.35),inset 0 1px 0 rgba(255,255,255,.8)}
+.panel{color:var(--ink);position:relative;border-radius:26px;width:280px;max-width:100%;background:linear-gradient(160deg,rgba(var(--g1),var(--a1)),rgba(var(--g2),var(--a2)));-webkit-backdrop-filter:blur(var(--blur)) saturate(1.5) brightness(var(--dim));backdrop-filter:blur(var(--blur)) saturate(1.5) brightness(var(--dim));border:1px solid rgba(255,255,255,.65);box-shadow:0 24px 60px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.8)}
+/* The thick rim of the glass, clearer than the middle, and a band of light across it. */
+.rim,.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.rim{padding:8px;backdrop-filter:blur(1px) brightness(1.35) saturate(1.2);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.sheen{background:linear-gradient(118deg,#fff0 16%,#ffffff30 23%,#ffffff12 38%,#fff0 38.5%,#fff0 43%,#ffffff1c 43.5%,#fff0 50%);box-shadow:inset 0 1.5px 1px #ffffff8c,inset 0 -1px 1px #ffffff4d,inset 10px 0 14px -11px #ffffff99,inset -10px 0 14px -11px #ffffff73}
+.head,.body,.foot{position:relative}
+.black{text-shadow:0 1px 1px #0006,0 1px 5px #0007}
 .corner{position:absolute;width:26px;height:26px;border:solid var(--blood);border-width:0;pointer-events:none}
 .tl{border-top-left-radius:26px;left:-2px;top:-2px;border-left-width:2px;border-top-width:2px}.tr{border-top-right-radius:26px;right:-2px;top:-2px;border-right-width:2px;border-top-width:2px}
 .bl{border-bottom-left-radius:26px;left:-2px;bottom:-2px;border-left-width:2px;border-bottom-width:2px}.br{border-bottom-right-radius:26px;right:-2px;bottom:-2px;border-right-width:2px;border-bottom-width:2px}
-.head{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 20px;border-bottom:1px solid var(--line)}
+.head{display:flex;align-items:center;gap:8px;padding:10px 11px 2px 18px}
 .head h1{font-size:14px;font-weight:600;flex:1}
-.state{font:500 11px/1 var(--mono);padding:6px 10px;border-radius:99px;background:rgba(255,240,241,.6);color:#970a15}
+.state{font:500 11.5px/1 var(--text);padding:6px 10px;border-radius:99px;background:rgba(255,240,241,.6);color:#970a15}
+/* Only worth the space when something is wrong. */
+.state:not(.high){visibility:hidden}
 .state.high{background:#3d0208;color:#ffd9dc}
+/* Optima ships with macOS. */
+.panel{font-family:var(--text);font-size:13.5px}
 .icon{border-radius:50%;width:28px;height:28px;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer}
 .icon:hover{background:rgba(194,14,27,.12)}
 .icon svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
-.body{padding:18px 20px 16px}
+.body{padding:6px 18px 6px}
 .pair{display:flex;justify-content:space-between}
 .pair>div:last-child{text-align:right}
-.label{font:12px/1 var(--mono);color:var(--soft)}
-.big{font-size:44px;line-height:1.1;font-weight:500;letter-spacing:-.035em;font-variant-numeric:tabular-nums;margin-top:4px}
-#blood{display:block;width:100%;height:150px;margin-top:8px;touch-action:none}
-.scale{display:flex;justify-content:space-between;font:11px/1 var(--mono);color:var(--soft);margin-top:7px}
-.rows{border-top:1px solid var(--line);margin-top:16px;padding-top:14px;display:grid;gap:13px}
+.label{font:500 12.5px/1.2 var(--text);color:var(--soft)}
+.big{font:var(--num);height:52px;letter-spacing:var(--track);font-variant-numeric:tabular-nums}
+#blood{display:block;width:100%;height:128px;margin-top:6px;touch-action:none}
+.scale{display:flex;justify-content:space-between;font:500 11px/1 var(--text);color:var(--soft);margin-top:7px}
+.rows{border-top:1px solid var(--line);margin-top:12px;padding-top:11px;display:grid;gap:7px}
 .row{display:flex;justify-content:space-between;align-items:baseline}
 .row b{font-weight:600;font-variant-numeric:tabular-nums}
 .row b+b{margin-left:14px}
-.tube{border-radius:99px;overflow:hidden;height:8px;margin-top:7px;background:repeating-linear-gradient(90deg,var(--line) 0 3px,transparent 3px 7px)}
+.tube{border-radius:99px;overflow:hidden;height:6px;margin-top:5px;background:repeating-linear-gradient(90deg,var(--line) 0 3px,transparent 3px 7px)}
 .tube i{display:block;height:100%;border-radius:99px;background:linear-gradient(#ee4a52,#c20e1b 40%,#7a0611)}
-.apps{border-top:1px solid var(--line);margin-top:15px;padding-top:14px}
-.apps ul{list-style:none;padding:0;margin-top:9px;display:grid;gap:6px}
+.apps{margin-top:14px}
+.apps ul{list-style:none;padding:0;margin-top:6px;display:grid;gap:3px}
 .apps li{display:flex;justify-content:space-between}
-.apps li span:last-child{font:12px/1.4 var(--mono);color:var(--soft)}
-.foot{display:flex;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--line)}
-.btn{border-radius:99px;font:500 12.5px/1 inherit;font-family:inherit;color:#2a0508;background:rgba(255,245,246,.62);border:1px solid rgba(90,8,18,.22);padding:8px 16px;cursor:pointer}
+.apps li span:last-child{font:500 12.5px/1.35 var(--text);font-variant-numeric:tabular-nums;color:var(--soft)}
+.foot{display:flex;justify-content:space-between;padding:6px 14px 14px}
+.btn{border-radius:99px;font:500 13px/1 var(--text);color:#2a0508;background:rgba(255,245,246,.62);border:1px solid rgba(90,8,18,.22);padding:7px 14px;cursor:pointer}
 .btn:hover{background:rgba(255,255,255,.75)}
-.black{--g1:20,9,11;--g2:8,3,4;--glass:rgba(255,255,255,.07);--rim:rgba(255,220,222,.32);border-color:rgba(255,220,222,.22);box-shadow:0 24px 60px rgba(20,0,4,.5),inset 0 1px 0 rgba(255,220,222,.2)}
+.black{--g1:20,9,11;--g2:8,3,4;--glass:rgba(255,255,255,.09);--rim:rgba(255,220,222,.32);border-color:rgba(255,220,222,.22);box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,220,222,.2)}
 .black .corner{border-color:#ee2a38}
 .black .state{background:rgba(238,42,56,.2);color:#ffb3b8}
 .black .state.high{background:#d3111f;color:#fff}
@@ -49,7 +59,42 @@ body{min-height:100vh;font:13px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Te
 .black .btn:hover{background:rgba(255,235,236,.2)}
 .black .icon:hover{background:rgba(255,235,236,.14)}
 .black :focus-visible{outline-color:#ff8088}
+/* Black glass without the pink. Red is left to the blood and the CPU warning. */
+.graphite{--ink:#f3f4f5;--soft:#c2c5c9;--line:rgba(255,255,255,.2);--g1:26,27,29;--g2:12,13,14;--glass:rgba(255,255,255,.06);--rim:rgba(255,255,255,.26);border-color:rgba(255,255,255,.2)}
+.graphite .corner{border-color:#aeb3b8}
+.graphite .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
+.graphite .btn:hover{background:rgba(255,255,255,.18)}
+.graphite .icon:hover{background:rgba(255,255,255,.12)}
+.graphite :focus-visible{outline-color:#fff}
 :focus-visible{outline:2px solid #7a0611;outline-offset:2px}
+.pages{display:grid}
+.pages>*{grid-area:1/1}
+.panel:not(.setup) .setup-only,.panel.setup .main-only{visibility:hidden}
+.set h2{font:500 12.5px/1.2 var(--text);color:var(--soft);margin:14px 0 9px}
+.set h2:first-child{margin-top:4px}
+.opt{display:flex;align-items:center;gap:8px;min-height:29px}
+.opt>:first-child{flex:1}
+.opt small{display:block;font-size:.85em;color:var(--soft);margin-top:1px}
+.opt+.opt.tall{margin-top:9px}
+.switch{appearance:none;width:34px;height:20px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;transition:background .15s;flex:none}
+.switch::after{content:"";position:absolute;inset:2px auto 2px 2px;width:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch:checked{background:#c5182a}
+.switch:checked::after{transform:translateX(14px)}
+.limit{display:flex;align-items:center;font-weight:600;font-variant-numeric:tabular-nums}
+.limit output{min-width:42px;text-align:center}
+.limit button{width:22px;height:22px;padding:0;font-size:14px}
+.limit:has(button:disabled) output{opacity:.45}
+.btn:disabled{opacity:.35;cursor:default}
+.btn[aria-pressed=true]{background:#c5182a;color:#fff}
+.opt [data-glass]{padding:7px 9px;margin-left:-3px}
+.graphite .btn[aria-pressed=true]{background:#e4e6e8;color:#16181a}
+.graphite .switch:checked{background:#e4e6e8}
+.graphite .switch:checked::after{background:#16181a}
+.note{position:fixed;top:16px;right:16px;width:256px;display:grid;grid-template-columns:34px 1fr;gap:0 10px;align-items:center;padding:11px 13px;border-radius:18px;background:#262022e8;color:#fff;font:12.5px/1.3 -apple-system,sans-serif;box-shadow:0 10px 30px #0006;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.note:not(.on){transform:translateX(290px);opacity:0;visibility:hidden}
+.note svg{width:34px;height:34px;border-radius:8px;background:#14080a}
+@media(prefers-reduced-motion:reduce){.note,.switch,.switch::after{transition:none}}
+.demo button{font:inherit;color:inherit;background:#4d0c14;border:0;border-radius:99px;padding:5px 12px;cursor:pointer}
 .demo{border-radius:99px;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:#2a0508;color:#ffe9ea;padding:9px 20px;font-size:12.5px;white-space:nowrap}
 .demo[hidden]{display:none}
 .demo label{display:flex;gap:8px;align-items:center}
@@ -60,13 +105,13 @@ body{min-height:100vh;font:13px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Te
 <body>
 <canvas id="wall" aria-hidden="true"></canvas>
 <main class="panel">
-  <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+  <i class="rim"></i><i class="sheen"></i><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
   <header class="head">
-    <h1>BloodBar</h1>
+    <h1 id="title">BloodBar</h1>
     <span class="state" id="state">Normal</span>
     <button class="icon" aria-label="Close"><svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9m0-9l-9 9"/></svg></button>
   </header>
-  <div class="body">
+  <div class="pages"><div class="body main-only">
     <div class="pair">
       <div><div class="label">CPU</div><div class="big" id="cpu">34%</div></div>
       <div><div class="label">Memory</div><div class="big">64%</div></div>
@@ -81,12 +126,23 @@ body{min-height:100vh;font:13px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Te
     <div class="apps"><div class="label">Top apps by memory</div>
       <ul><li><span>Zen</span><span>1.9 GB</span></li><li><span>Safari</span><span>1.4 GB</span></li><li><span>Xcode</span><span>1.2 GB</span></li></ul></div>
   </div>
-  <footer class="foot"><button class="btn">Settings</button><button class="btn">Quit</button></footer>
+  <div class="body set setup-only">
+    <h2>Menu bar</h2>
+    <label class="opt"><span>Show CPU</span><input class="switch" type="checkbox" role="switch" checked></label>
+    <label class="opt"><span>Show memory</span><input class="switch" type="checkbox" role="switch" checked></label>
+    <label class="opt"><span>Show network</span><input class="switch" type="checkbox" role="switch" checked></label>
+    <div class="opt"><span>Glass</span><button class="btn" data-glass="rose">Rose</button><button class="btn" data-glass="black">Black</button><button class="btn" data-glass="graphite">Graphite</button></div>
+    <h2>Alerts</h2>
+    <div id="alerts"></div>
+  </div></div>
+  <footer class="foot"><button class="btn" id="flip">Settings</button><button class="btn main-only">Quit</button></footer>
 </main>
+<div class="note" id="note" role="status"><svg viewBox="0 0 34 34"><path d="M17 6c4 6 7 9.6 7 13.5a7 7 0 0 1-14 0C10 15.6 13 12 17 6z" fill="#d51a2a"/></svg><div><b></b><div></div></div></div>
 <div class="demo"><label>CPU load <input id="load" type="range" min="2" max="98" value="34"></label>
-<label>Glass <select id="glass"><option value="rose">Rose</option><option value="black">Black</option></select></label>
+<label>Glass <select id="glass"><option value="graphite">Graphite</option><option value="black">Black</option><option value="rose">Rose</option></select></label>
 <label>Clarity <input id="clear" type="range" min="0" max="100" value="80"></label>
-<label>Wallpaper <select id="paper"><option value="red">Red</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
+<label>Wallpaper <select id="paper"><option value="red">Red</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+<button id="try">Show alert</button></div>
 <script>
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -99,38 +155,38 @@ function wall(){const c=$('wall'),w=c.width=innerWidth,h=c.height=innerHeight,g=
   for(let i=0;i<900;i++){const x=(r()-.5)*d,y=(r()-.5)*d,l=80+r()*420,t=1+r()*r()*34;const q=g.createLinearGradient(x,0,x+l,0),k=p[Math.floor((r()*.5+(y/d+.5)*.6)*p.length)%p.length];
     q.addColorStop(0,k+'00');q.addColorStop(.5,k+'b0');q.addColorStop(1,k+'00');g.fillStyle=q;g.fillRect(x,y,l,t)}}
 // 0 is the glass of the first prototype.
-function clear(){const k=$('clear').value/100,el=document.querySelector('.panel'),p=el.style,black=$('glass').value==='black';
-  el.classList.toggle('black',black);el.classList.toggle('night',black||($('paper').value==='dark'&&k>.3));
+function clear(){const k=$('clear').value/100,el=document.querySelector('.panel'),p=el.style,gray=$('glass').value==='graphite',black=gray||$('glass').value==='black';
+  el.classList.toggle('black',black);el.classList.toggle('graphite',gray);el.classList.toggle('night',black||($('paper').value==='dark'&&k>.3));
   // Black glass stays denser, so its light text also reads on a light wallpaper.
-  p.setProperty('--a1',black?.92-.34*k:.78-.63*k);p.setProperty('--a2',black?.94-.3*k:.66-.58*k);p.setProperty('--blur',26-16*k+'px')}
+  p.setProperty('--a1',gray?.95-.45*k:black?.92-.88*k:.78-.7*k);p.setProperty('--a2',gray?.97-.4*k:black?.94-.82*k:.66-.62*k);p.setProperty('--blur',24-23.5*k+'px');p.setProperty('--dim',black?1-.46*k:1+.22*k)}
 $('glass').onchange=()=>{clear();if(still)draw(0)};$('clear').oninput=clear;clear();$('paper').onchange=()=>{wall();clear()};addEventListener('keydown',e=>{if(e.key==='h'&&!e.metaKey){const d=document.querySelector('.demo');d.hidden=!d.hidden}});addEventListener('resize',()=>{wall();fit()});wall();
 
 // The vessel (CPU history), the gap the drops fall through, and the memory tube.
-const cv=$('blood'),g=cv.getContext('2d'),VH=92,TY=132,TH=16,MEM=.64,N=61;let W=320;
-function fit(){const k=devicePixelRatio||1;W=cv.clientWidth;cv.width=W*k;cv.height=150*k;g.setTransform(k,0,0,k,0,0)}fit();
+const cv=$('blood'),g=cv.getContext('2d'),VH=78,TY=112,TH=13,MEM=.64,N=61;let W=244;
+function fit(){const k=devicePixelRatio||1;W=cv.clientWidth;cv.width=W*k;cv.height=128*k;g.setTransform(k,0,0,k,0,0)}fit();
 let load=.34,shown=.34,hist=Array.from({length:N+1},(_,i)=>.34+.09*Math.sin(i*.33)+.04*Math.sin(i*.8)),roll=0,drift=0;
 const M=81,rip=new Float32Array(M),vel=new Float32Array(M);
 let drops=[],bits=[],wait=.6,tubeHit=0;
 $('load').oninput=e=>load=e.target.value/100;
 cv.onpointermove=e=>{const b=cv.getBoundingClientRect(),y=e.clientY-b.top;if(y<VH)vel[clamp(Math.round((e.clientX-b.left)/W*(M-1)),1,M-2)]+=clamp(e.movementY*8,-40,40)+12};
 const surf=(x,t)=>{const p=x/W*(N-1)+roll,i=Math.floor(p),f=p-i,s=f*f*(3-2*f),v=hist[i]*(1-s)+(hist[i+1]??hist[i])*s,m=x/W*(M-1),j=Math.min(M-2,Math.floor(m));
-  return clamp(VH-3-v*(VH-8)+rip[j]*(1-m+j)+rip[j+1]*(m-j)+1.1*Math.sin(x*.05+t*1.6),3,VH-3)};
+  return clamp(VH-3-v*(VH-8)+rip[j]*(1-m+j)+rip[j+1]*(m-j)+(1.3+shown*1.6)*Math.sin(x*.034+t*1.25)+(.7+shown)*Math.sin(x*.071-t*1.8),3,VH-3)};
 function mix(a,b,k){return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k))+')'}
 function step(dt){
   shown+=(load-shown)*Math.min(1,dt*3);roll+=dt/1.2;
   if(roll>=1){roll-=1;hist.shift();drift=drift*.72+(Math.random()-.5)*(.05+load*.14);hist.push(clamp(hist[N-1]+(load+drift-hist[N-1])*.55,.02,1));
     const v=hist[N];$('cpu').textContent=Math.round(v*100)+'%';const hi=load>=.8;$('state').textContent=hi?'CPU high':'Normal';$('state').classList.toggle('high',hi)}
-  for(let i=1;i<M-1;i++)vel[i]+=((rip[i-1]+rip[i+1]-2*rip[i])*260-rip[i]*26-vel[i]*2.6)*dt;
+  for(let i=1;i<M-1;i++)vel[i]+=((rip[i-1]+rip[i+1]-2*rip[i])*320-rip[i]*16-vel[i]*1.7)*dt;
   for(let i=1;i<M-1;i++)rip[i]+=vel[i]*dt;
-  wait-=dt;if(wait<=0){wait=(.25+2.4*(1-shown)**2)*(.6+Math.random()*.8);const x=26+Math.random()*(W*MEM-40);if(!drops.some(d=>!d.free&&Math.abs(d.x-x)<14))drops.push({x,r:3+Math.random()*1.7,len:0,y:VH,v:0,free:false})}
-  for(const d of drops){if(!d.free){d.len+=dt*(5+d.len*1.7);if(d.len>15+d.r*2){d.free=true;d.y=VH+d.len}}
+  wait-=dt;if(wait<=0){wait=(.2+1.25*(1-shown)**2)*(.6+Math.random()*.8);const x=26+Math.random()*(W*MEM-40);if(!drops.some(d=>!d.free&&Math.abs(d.x-x)<14))drops.push({x,r:3+Math.random()*1.7,len:0,y:VH,v:0,free:false})}
+  for(const d of drops){if(!d.free){d.len+=dt*(5+d.len*1.7);if(d.len>15+d.r*2){d.free=true;d.y=VH+d.len;const m=Math.round(d.x/W*(M-1));for(let i=-4;i<=4;i++)if(vel[m+i]!==undefined)vel[m+i]+=34*Math.exp(-i*i/6)}}
     else{d.v+=620*dt;d.y+=d.v*dt;if(d.y>TY+2){d.dead=true;tubeHit=1;for(let i=0;i<5;i++)bits.push({x:d.x,y:TY,vx:(Math.random()-.5)*70,vy:-30-Math.random()*55,r:.6+Math.random()*.9})}}}
   drops=drops.filter(d=>!d.dead);for(const b of bits){b.vy+=420*dt;b.x+=b.vx*dt;b.y+=b.vy*dt}bits=bits.filter(b=>b.y<TY+2);tubeHit*=Math.exp(-dt*4)}
 function draw(t){
-  g.clearRect(0,0,W,150);const k=clamp((shown-.6)/.35,0,1),night=$('glass').value==='black',hot=mix([236,22,38],night?[205,10,26]:[176,8,22],k),deep=mix([138,4,18],night?[104,3,14]:[60,2,10],k);
+  g.clearRect(0,0,W,128);const k=clamp((shown-.6)/.35,0,1),night=$('glass').value!=='rose',hot=mix([236,22,38],night?[205,10,26]:[176,8,22],k),deep=mix([138,4,18],night?[104,3,14]:[60,2,10],k);
   g.save();g.beginPath();g.roundRect(0,0,W,VH,14);g.clip();
   const css=getComputedStyle(cv);g.fillStyle=css.getPropertyValue('--glass');g.fillRect(0,0,W,VH);
-  g.fillStyle=night?'rgba(255,210,214,.13)':'rgba(90,8,18,.13)';for(const q of[.25,.5,.75])g.fillRect(0,Math.round(VH*q),W,1);
+  g.fillStyle=$('glass').value==='graphite'?'rgba(255,255,255,.12)':night?'rgba(255,210,214,.13)':'rgba(90,8,18,.13)';for(const q of[.5])g.fillRect(0,Math.round(VH*q),W,1);
   const body=off=>{g.beginPath();g.moveTo(0,VH);for(let x=0;x<=W;x+=2)g.lineTo(x,surf(x,t+off)-off*2);g.lineTo(W,VH);g.closePath()};
   g.globalAlpha=.32;g.fillStyle=deep;body(2.2);g.fill();g.globalAlpha=1;
   const top=Math.max(0,VH-(shown+.12)*VH);let q=g.createLinearGradient(0,top,0,VH);q.addColorStop(0,hot);q.addColorStop(1,deep);g.fillStyle=q;body(0);g.fill();
@@ -150,8 +206,25 @@ function draw(t){
   const e=W*MEM+Math.sin(t*2)*tubeHit*2;q=g.createLinearGradient(0,TY,0,TY+TH);q.addColorStop(0,hot);q.addColorStop(1,deep);g.fillStyle=q;
   const R=TH/2;g.beginPath();g.moveTo(R,TY);for(let x=R;x<=e-R;x+=3)g.lineTo(x,TY+Math.sin(x*.12+t*7)*tubeHit*1.3);g.arc(e-R,TY+R,R,-Math.PI/2,Math.PI/2);g.arc(R,TY+R,R,Math.PI/2,Math.PI*1.5);g.fill();
   g.fillStyle='rgba(255,200,200,.55)';g.fillRect(R,TY+3,e-2*R,1.2)}
+// Alerts. Each has a switch and a limit; disk warns when free space falls below its limit.
+const alerts={cpu:{name:'High CPU',how:'for 5 minutes',on:true,at:90,step:5,min:50,max:100,unit:'%',title:'CPU is high',text:a=>`Above ${a.at}% for 5 minutes.`},
+  memory:{name:'High memory',how:'of 16 GB',on:true,at:90,step:5,min:50,max:100,unit:'%',title:'Memory is almost full',text:a=>`Above ${a.at}%. Zen is using the most, 1.9 GB.`},
+  disk:{name:'Low disk space',how:'left free',on:true,at:10,step:5,min:5,max:100,unit:' GB',title:'Disk is almost full',text:a=>`Less than ${a.at} GB left.`}};
+let noteEnd;
+function notify(a){const n=$('note'),[t,x]=n.lastElementChild.children;t.textContent=a.title;x.textContent=a.text(a);n.classList.add('on');clearTimeout(noteEnd);noteEnd=setTimeout(()=>n.classList.remove('on'),6000)}
+for(const a of Object.values(alerts)){const el=document.createElement('div');el.className='opt tall';
+  el.innerHTML=`<span>${a.name}<small>${a.how}</small></span><span class="limit"><button class="btn" aria-label="${a.name}: lower limit">−</button><output></output><button class="btn" aria-label="${a.name}: raise limit">+</button></span><input class="switch" type="checkbox" role="switch" aria-label="${a.name}" checked>`;
+  const [less,more]=el.querySelectorAll('button'),show=()=>{el.querySelector('output').textContent=a.at+a.unit;less.disabled=!a.on||a.at<=a.min;more.disabled=!a.on||a.at>=a.max};
+  less.onclick=()=>{a.at-=a.step;show()};more.onclick=()=>{a.at+=a.step;show()};el.querySelector('input').onchange=e=>{a.on=e.target.checked;show()};show();$('alerts').append(el)}
+let shownAlert=0;$('try').onclick=()=>{const on=Object.values(alerts).filter(a=>a.on);if(on.length)notify(on[shownAlert++%on.length])};
+const panel=document.querySelector('.panel');
+$('flip').onclick=()=>{const s=panel.classList.toggle('setup');$('flip').textContent=s?'Back':'Settings';$('title').textContent=s?'Settings':'BloodBar'};
+const marks=()=>document.querySelectorAll('[data-glass]').forEach(b=>b.ariaPressed=b.dataset.glass===$('glass').value);
+document.querySelectorAll('[data-glass]').forEach(b=>b.onclick=()=>{$('glass').value=b.dataset.glass;$('glass').dispatchEvent(new Event('change'))});$('glass').addEventListener('change',marks);marks();
+// Three seconds here stand in for the five minutes the app waits.
+let over=0;function watch(dt){const a=alerts.cpu;if(!a.on||load*100<a.at){over=0;return}const was=over;over+=dt;if(was<3&&over>=3)notify(a)}
 let last=performance.now();
-function frame(now){const dt=Math.min(.033,(now-last)/1000);last=now;step(dt);draw(now/1000);requestAnimationFrame(frame)}
+function frame(now){const dt=Math.min(.033,(now-last)/1000);last=now;step(dt);watch(dt);draw(now/1000);requestAnimationFrame(frame)}
 if(still){draw(0);$('load').addEventListener('input',()=>{shown=load;hist=hist.map((_,i)=>clamp(load+.05*Math.sin(i),.02,1));$('cpu').textContent=Math.round(load*100)+'%';const hi=load>=.8;$('state').textContent=hi?'CPU high':'Normal';$('state').classList.toggle('high',hi);draw(0)})}
 else requestAnimationFrame(frame);
 </script>

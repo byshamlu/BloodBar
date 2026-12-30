@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>BloodBar vial prototype</title>
+<style>
+* { box-sizing: border-box; margin: 0 }
+body { height: 100vh; min-height: 640px; overflow: hidden; display: grid; place-items: center; font: 13px/1.3 -apple-system, "SF Pro Text", system-ui, sans-serif; background: #0c1030 }
+#wall { position: fixed; inset: 0; width: 100%; height: 100% }
+#page { position: fixed; inset: 0; background: #fff; color: #222; font-size: 17px; line-height: 1.8; padding: 30px 50px; display: none }
+body.light #page { display: block }
+
+.panel { position: relative; width: 304px; height: 500px; border-radius: 30px; color: #fff; isolation: isolate; box-shadow: 0 30px 70px #0008, 0 4px 14px #0005 }
+.glass, #blood, .shine { position: absolute; inset: 0; border-radius: inherit; width: 100%; height: 100% }
+.glass { backdrop-filter: blur(7px) saturate(1.5) brightness(.62); background: linear-gradient(160deg, #ffffff24, #3a060e1f 40%, #3a060e33) }
+/* The thick rim of the glass: brighter and sharper than the middle. */
+.rim { position: absolute; inset: 0; border-radius: inherit; padding: 7px; backdrop-filter: blur(1.5px) saturate(1.15) brightness(1.2); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0) }
+.sheen { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(118deg, #fff0 18%, #ffffff1f 24%, #ffffff0d 38%, #fff0 38.5%, #fff0 43%, #ffffff12 43.5%, #fff0 50%) }
+.shine { pointer-events: none; box-shadow: inset 0 0 0 1px #ffffff38, inset 0 1.5px 1px #ffffffa0, inset 0 -1.5px 2px #ff8a8a66, inset 9px 0 16px -11px #ffffffb0, inset -9px 0 16px -11px #ffffff80 }
+.in { position: absolute; inset: 0; padding: 18px 44px 16px 22px; display: flex; flex-direction: column; text-shadow: 0 1px 1px #0006, 0 1px 5px #0008 }
+
+header { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-right: -24px }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; background: #ffffff1f; border-radius: 99px; box-shadow: inset 0 0 0 .5px #ffffff50 }
+button:hover { background: #ffffff33 }
+button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 2px }
+.x { width: 24px; height: 24px; display: grid; place-items: center }
+.big { font: var(--num); letter-spacing: var(--track); line-height: 60px; height: 60px; font-variant-numeric: tabular-nums }
+.big small { font-size: .44em; letter-spacing: 0; margin-left: 3px }
+/* All of these ship with macOS. */
+.panel { font-family: "Avenir Next", sans-serif; --num: 300 60px Avenir; --track: -.05em }
+.panel[data-font=Didot] { --num: 400 62px Didot; --track: -.03em }
+.panel[data-font=DIN] { font-family: "Avenir Next Condensed", sans-serif; font-size: 14px; --num: 700 70px "DIN Condensed"; --track: -.01em }
+.panel[data-font=DIN] .big { line-height: 72px }
+.panel[data-font=DIN] dl { row-gap: 4px }
+.cpu { margin-top: 14px }
+.mem { margin-top: 54px }
+.name { display: flex; justify-content: space-between; margin-bottom: 4px }
+.name span + span { font-variant-numeric: tabular-nums }
+dl { margin-top: 14px; display: grid; grid-template-columns: 1fr auto; row-gap: 7px }
+dd { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums }
+.apps { margin-top: 12px; padding-top: 12px; border-top: .5px solid #ffffff4d }
+.apps dd { font-weight: 400 }
+footer { margin: auto -24px 0 -2px; display: flex; justify-content: space-between }
+footer button { padding: 6px 14px }
+
+.controls { position: fixed; left: 20px; bottom: 20px; background: #000b; color: #fff; padding: 12px 14px; border-radius: 12px; display: grid; grid-template-columns: auto 130px; gap: 8px 12px; align-items: center }
+.controls input { accent-color: #d51a2a; width: 100% }
+.controls > button { grid-column: 1 / -1; padding: 6px }
+.pick { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px }
+.pick button { padding: 6px 4px }
+.pick [aria-pressed=true] { background: #c5182a }
+body.bare .controls { display: none }
+</style>
+</head>
+<body>
+<canvas id="wall"></canvas>
+<div id="page"></div>
+
+<main class="panel">
+  <div class="glass"></div>
+  <div class="rim"></div>
+  <canvas id="blood"></canvas>
+  <div class="sheen"></div>
+  <div class="shine"></div>
+  <div class="in">
+    <header>BloodBar <button class="x" aria-label="Close"><svg width="9" height="9" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M1 1l7 7M8 1L1 8"/></svg></button></header>
+    <section class="cpu"><div class="name"><span>CPU</span></div><div class="big"><span id="cpu"></span><small>%</small></div></section>
+    <section class="mem"><div class="name"><span>Memory</span><span id="gb"></span></div><div class="big"><span id="mem"></span><small>%</small></div></section>
+    <dl><dt>Disk</dt><dd>154 of 245 GB</dd><dt>Network</dt><dd>↓ 1.2 MB/s &nbsp;↑ 18 KB/s</dd><dt>Battery</dt><dd>82%</dd></dl>
+    <dl class="apps"><dt>Safari</dt><dd>1.9 GB</dd><dt>Xcode</dt><dd>1.2 GB</dd><dt>Music</dt><dd>268 MB</dd></dl>
+    <footer><button>Settings</button><button>Quit</button></footer>
+  </div>
+</main>
+
+<div class="controls">
+  <label for="c">CPU</label><input id="c" type="range" min="0" max="100" value="24">
+  <label for="m">Memory</label><input id="m" type="range" min="0" max="100" value="58">
+  <div class="pick" id="fonts"><button>Avenir</button><button>Didot</button><button>DIN</button></div>
+  <button id="bg">Switch background</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id), W = 304, H = 500, R = 30
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+$('page').textContent = 'The quick brown fox jumps over the lazy dog, again and again. '.repeat(70)
+
+function wall() {
+  const c = $('wall'), w = c.width = innerWidth, h = c.height = innerHeight, g = c.getContext('2d')
+  let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647
+  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#b9c5de'); sky.addColorStop(.55, '#3c4488'); sky.addColorStop(1, '#090c26')
+  g.fillStyle = sky; g.fillRect(0, 0, w, h)
+  for (let i = 0; i < 34; i++) {
+    g.save(); g.translate(rnd() * w, rnd() * h); g.rotate(rnd() * 6.3)
+    const l = 150 + rnd() * 170, p = g.createLinearGradient(0, 0, l, 0)
+    p.addColorStop(0, '#130b3a'); p.addColorStop(1, `hsl(${235 + rnd() * 50} 55% ${45 + rnd() * 25}%)`)
+    g.fillStyle = p; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(l * .3, -l * .4, l * .9, -l * .3, l, 0); g.bezierCurveTo(l * .8, l * .25, l * .3, l * .2, 0, 0); g.fill(); g.restore()
+  }
+}
+wall(); addEventListener('resize', wall)
+
+const cv = $('blood'), g = cv.getContext('2d'), dpr = Math.max(2, devicePixelRatio)
+cv.width = W * dpr; cv.height = H * dpr; g.scale(dpr, dpr)
+let cpu = 24, mem = 58, level = mem, load = cpu, ripples = [], drop = null, nextDrop = 1
+const history = Array.from({ length: 48 }, (_, i) => 20 + 10 * Math.sin(i * .5) + 7 * Math.sin(i * 1.7))
+// Runs of blood on the inside of the glass: x, length, width.
+const runs = [[205, 74, 5], [226, 128, 7], [241, 46, 4]]
+
+const surface = (x, t, back) => {
+  const a = 1.6 + load * .085, k = back ? 1.4 : 0
+  let y = H * (1 - level / 100) + a * (Math.sin(x * .021 + t * 1.3 + k) + .5 * Math.sin(x * .047 - t * 1.9 + k * 2))
+  for (const r of ripples) { const d = Math.abs(x - r.x), q = (t - r.t) * 90; if (d < q) y += 7 * Math.exp(-(t - r.t) * 1.8 - (q - d) * .03) * Math.sin((q - d) * .16) }
+  return y - 9 * (Math.exp(-x / 8) + Math.exp(-(W - x) / 8))   // blood climbs where it meets the glass
+}
+function body(t, back) {
+  g.beginPath(); g.moveTo(0, H)
+  for (let x = 0; x <= W; x += 3) g.lineTo(x, surface(x, t, back))
+  g.lineTo(W, surface(W, t, back)); g.lineTo(W, H); g.closePath()
+}
+function run([x, len, w], sway) {
+  const y = len + sway
+  const f = g.createLinearGradient(x - w, 0, x + w, 0); f.addColorStop(0, '#6d0410e6'); f.addColorStop(.45, '#d3172af0'); f.addColorStop(1, '#5a020ce6')
+  g.fillStyle = f; g.beginPath(); g.moveTo(x - w * 2.4, 0); g.quadraticCurveTo(x - w * .5, 2, x - w * .42, 18); g.lineTo(x - w * .36, y - w * 2)
+  g.bezierCurveTo(x - w, y - w, x - w, y + w * .7, x, y + w * .7); g.bezierCurveTo(x + w, y + w * .7, x + w, y - w, x + w * .36, y - w * 2)
+  g.lineTo(x + w * .42, 18); g.quadraticCurveTo(x + w * .5, 2, x + w * 2.4, 0); g.fill()
+  g.fillStyle = '#fff9'; g.beginPath(); g.ellipse(x - w * .35, y - w * .35, w * .14, w * .36, .2, 0, 7); g.fill()
+}
+function draw(t) {
+  g.clearRect(0, 0, W, H); g.save(); g.beginPath(); g.roundRect(0, 0, W, H, R); g.clip()
+  const top = H * (1 - level / 100)
+
+  runs.forEach((r, i) => run(r, still ? 0 : 3 * Math.sin(t * .5 + i)))
+  if (drop) { g.fillStyle = '#c51225'; g.beginPath(); g.moveTo(drop.x, drop.y - 11); g.bezierCurveTo(drop.x + 6, drop.y, drop.x + 4, drop.y + 5, drop.x, drop.y + 5); g.bezierCurveTo(drop.x - 4, drop.y + 5, drop.x - 6, drop.y, drop.x, drop.y - 11); g.fill() }
+
+  body(t, true); g.fillStyle = '#6c041258'; g.fill()
+  body(t, false)
+  const f = g.createLinearGradient(0, top, 0, H); f.addColorStop(0, '#e0001c66'); f.addColorStop(.25, '#b8001a74'); f.addColorStop(1, '#560010a0'); g.fillStyle = f; g.fill()
+  // light through the sides of the glass
+  const s = g.createLinearGradient(0, 0, W, 0); s.addColorStop(0, '#ff6a7070'); s.addColorStop(.07, '#ff6a7000'); s.addColorStop(.93, '#ff6a7000'); s.addColorStop(1, '#ff6a7058'); g.fillStyle = s; g.fill()
+  g.beginPath(); for (let x = 0; x <= W; x += 3) { const y = surface(x, t); x ? g.lineTo(x, y) : g.moveTo(x, y) }
+  g.strokeStyle = '#ffb3b8d0'; g.lineWidth = 1.2; g.stroke()
+
+  // CPU history as a thin line, in front so high blood never hides it
+  g.beginPath(); g.moveTo(22, 164 - history[0] * .42); for (let i = 1; i < 47; i++) { const x = 22 + i * 238 / 47, y = 164 - history[i] * .42, n = 164 - history[i + 1] * .42; g.quadraticCurveTo(x, y, x + 119 / 47, (y + n) / 2) }
+  g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#ffd3d6'; g.lineWidth = 1.5; g.stroke()
+
+  // scale etched in the glass, in GB of memory
+  g.font = '10px "Avenir Next"'; g.textAlign = 'right'; g.fillStyle = g.strokeStyle = '#ffffffc0'; g.lineWidth = 1
+  for (let gb = 1; gb < 16; gb++) { const y = H * (1 - gb / 16), major = gb % 4 == 0
+    if (y < 56 || y > H - 56) continue
+    g.beginPath(); g.moveTo(W - 8, y); g.lineTo(W - (major ? 17 : 12), y); g.stroke()
+    if (major) g.fillText(gb, W - 21, y + 3.5) }
+  g.restore()
+}
+function text() { $('cpu').textContent = cpu; $('mem').textContent = mem; $('gb').textContent = (mem * .16).toFixed(1) + ' of 16 GB' }
+let last = 0, tick = 0
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(.05, t - last); last = t
+  level += (mem - level) * dt * 2.5; load += (cpu - load) * dt * 2
+  if (t - tick > 1) { tick = t; history.shift(); history.push(Math.max(1, Math.min(100, cpu + (Math.random() - .5) * 14))) }
+  if (!drop && t > nextDrop) drop = { x: 226, y: 136, v: 0 }
+  if (drop) { drop.v += 620 * dt; drop.y += drop.v * dt; if (drop.y > surface(drop.x, t)) { ripples.push({ x: drop.x, t }); drop = null; nextDrop = t + 5 - cpu * .035 } }
+  ripples = ripples.filter(r => t - r.t < 4)
+  draw(t); requestAnimationFrame(frame)
+}
+const redraw = () => { text(); if (still) { level = mem; load = cpu; draw(0) } }
+$('c').oninput = e => { cpu = +e.target.value; redraw() }
+$('m').oninput = e => { mem = +e.target.value; redraw() }
+const fonts = [...$('fonts').children]
+fonts.forEach(b => b.onclick = () => { fonts.forEach(o => o.ariaPressed = o == b); document.querySelector('.panel').dataset.font = b.textContent })
+fonts[2].click()
+$('bg').onclick = () => document.body.classList.toggle('light')
+addEventListener('keydown', e => { if (e.key == 'h' || e.key == 'H') document.body.classList.toggle('bare') })
+redraw(); if (!still) requestAnimationFrame(frame)
+</script>
+</body>
+</html>
