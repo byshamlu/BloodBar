@@ -17,10 +17,13 @@ Apple Silicon bir Mac ve macOS 15 veya üstü gerekir.
 3. Uygulamayı açın. Apple Developer ID ile imzalı olmadığı için macOS ilk seferde engeller; uyarıyı kapatın.
 4. **Sistem Ayarları → Gizlilik ve Güvenlik** sayfasında aşağı inip BloodBar için **Yine de Aç**'a basın.
 
+Bunu yalnızca bir kez yaparsınız. İmzasız bir uygulamaya izin vermek istemiyorsanız kendiniz derleyin: kendi Mac'inizde derlenen uygulama uyarı vermeden açılır.
+
 ## Kullanım
 
 - **Sol tık:** Paneli açar veya kapatır. `Esc` ve başka bir yere tıklamak da kapatır.
 - **Sağ tık:** Settings ve Quit menüsünü açar.
+- **Oturum açılışında başlatmak için:** Sistem Ayarları → Genel → Giriş Öğeleri'ne BloodBar'ı ekleyin.
 
 Arayüz İngilizcedir. Panelin camı Settings'ten Rose, Black veya Graphite seçilir; sistem temasını izlemez. macOS'ta "Hareketi azalt" açıksa kan animasyonu durur.
 
@@ -38,7 +41,7 @@ Sınırları Settings'ten değiştirebilir, istemediğiniz uyarıyı kapatabilir
 
 ## Derleme ve çalıştırma
 
-Apple Silicon bir Mac, Xcode Command Line Tools ve Blood 0.0.27 gerekir.
+Apple Silicon bir Mac, Xcode Command Line Tools ve Blood 0.0.30 gerekir.
 
 ```sh
 ./packaging/build.sh

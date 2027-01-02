@@ -45,7 +45,7 @@ If Reduce Motion is on in macOS, the blood stays still.
 
 ## Build from source
 
-You need the Xcode Command Line Tools and Blood 0.0.27.
+You need the Xcode Command Line Tools and Blood 0.0.30.
 
 ```sh
 git clone https://github.com/byshamlu/BloodBar.git
