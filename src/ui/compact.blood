@@ -23,7 +23,6 @@ pub fn size(s: bloodbar.state.State) -> ui.Size {
     ui.Size.new(WIDTH, HEIGHT + rows * ROW_H)
 }
 
-@derive(Copy)
 struct Look {
     p: bloodbar.theme.Palette
     title: ui.StyleId
@@ -42,26 +41,26 @@ pub fn draw(s: bloodbar.state.State, mut v: ui.View<bloodbar.state.Msg>) {
     let p = bloodbar.theme.Palette.of(s.glass)
     // macOS glass is brighter than this panel needs behind its light text.
     if s.glass is .Black { p.tint = p.tint.with_alpha(0.5) }
+    let r = bloodbar.theme.COMPACT_RADIUS
+    let root = v.style(ui.Style { bg: .Some(p.tint), radius: r })
     let look = Look {
-        p
         title: text_style(mut v, 14.0, FACE_BOLD, p.text)
         label: text_style(mut v, 12.5, FACE_TEXT, p.soft)
         small: text_style(mut v, 11.0, FACE_TEXT, p.soft)
         value: text_style(mut v, 13.5, FACE_BOLD, p.text)
         text: text_style(mut v, 13.5, FACE_TEXT, p.text)
         big: text_style(mut v, 46.0, FACE_TEXT, p.text)
+        p
     }
-    let r = bloodbar.theme.COMPACT_RADIUS
-    let root = v.style(ui.Style { bg: .Some(p.tint), radius: r })
     v.key(ui.KeyIn.Escape, ui.Mods {}, .Close)
     v.stack("panel", ui.Box { h: .Fill, style: root }) { mut v =>
-        bloodbar.charts.pane_light(mut v, size(s), r, p)
+        bloodbar.charts.pane_light(mut v, size(s), r, look.p)
         let page = v.style(ui.Style { fade_enter: true })
         match s.page {
             .Settings => v.col("settings", ui.Box { h: .Fill, style: page }) { mut v => settings(s, look, mut v) }
             _ => v.col("overview", ui.Box { h: .Fill, style: page }) { mut v => overview(s, look, mut v) }
         }
-        bloodbar.panel.corners(size(s), r, p.mark, mut v)
+        bloodbar.panel.corners(size(s), r, look.p.mark, mut v)
     }
 }
 
@@ -102,7 +101,8 @@ fn button(mut v: ui.View<bloodbar.state.Msg>, look: Look, key: str, label: str, 
 
 fn footer_box() -> ui.Box { ui.Box { justify: .SpaceBetween, pad: ui.Insets { left: 14.0, top: 6.0, right: 14.0, bottom: 14.0 } } }
 
-fn row(mut v: ui.View<bloodbar.state.Msg>, look: Look, key: str, label: str, first: str, second: str) {
+priv fn row(mut v: ui.View<bloodbar.state.Msg>, look: Look, key: str, label: str, values: (str, str)) {
+    let (first, second) = values
     v.row(key, split()) { mut v =>
         v.text("label", label, look.label)
         v.row("values", ui.Box { w: .Hug, gap: 14.0 }) { mut v =>
@@ -159,13 +159,13 @@ fn overview(s: bloodbar.state.State, look: Look, mut v: ui.View<bloodbar.state.M
         v.col("rows", ui.Box { gap: 7.0 }) { mut v =>
             v.col("disk", ui.Box { gap: 5.0 }) { mut v =>
                 let share: f64 = if s.disk is .Some(u) { u.fraction() } else { 0.0 }
-                row(mut v, look, "reading", "Disk", if s.disk is .Some(u) { bloodbar.format.disk(u) } else { "–" }, "")
+                row(mut v, look, "reading", "Disk", (if s.disk is .Some(u) { bloodbar.format.disk(u) } else { "–" }, ""))
                 bloodbar.charts.gauge(mut v, "tube", share, look.p)
             }
-            row(mut v, look, "network", "Network", s.down_text(), s.up_text())
+            row(mut v, look, "network", "Network", (s.down_text(), s.up_text()))
             if s.battery is .Some(b) {
-                row(mut v, look, "battery", "Battery", bloodbar.format.percent(b.charge), b.power.label())
-                if b.health is .Some(h) { row(mut v, look, "health", "Battery health", bloodbar.format.percent(h), "") }
+                row(mut v, look, "battery", "Battery", (bloodbar.format.percent(b.charge), b.power.label()))
+                if b.health is .Some(h) { row(mut v, look, "health", "Battery health", (bloodbar.format.percent(h), "")) }
             }
         }
         gap(mut v, "over_apps", 14.0)

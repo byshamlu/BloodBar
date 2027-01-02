@@ -77,10 +77,23 @@ test "the network column goes when it hides the item" {
     s.fit_network(true)
     assert s.network_fits
     s.fit_network(false)
+    assert s.network_fits
+    s.fit_network(false)
     assert !s.network_fits
     s.fit_network(true)
     s.fit_network(true)
     assert !s.network_fits
+}
+
+test "one hidden reading does not drop the network column" {
+    let s = fresh()
+    s.menu_bar.network = true
+    for _ in 0..5u64 {
+        s.fit_network(false)
+        assert s.network_fits
+        s.fit_network(true)
+        assert s.network_fits
+    }
 }
 
 test "the network column returns when something else hid the item" {
@@ -89,6 +102,7 @@ test "the network column returns when something else hid the item" {
     s.fit_network(false)
     s.fit_network(false)
     assert !s.network_fits
+    s.fit_network(false)
     s.fit_network(true)
     assert s.network_fits
 }

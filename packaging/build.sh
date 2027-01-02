@@ -4,6 +4,14 @@ set -eu
 cd "$(dirname "$0")/.."
 PATH="$HOME/.blood/bin:$PATH"
 
+version=$(sed -n 's/^[[:space:]]*version:[[:space:]]*"\([^"]*\)".*/\1/p' package.blood | head -1)
+toolchain=$(sed -n 's/^[[:space:]]*toolchain:[[:space:]]*"\([^"]*\)".*/\1/p' package.blood | head -1)
+if [ -z "$version" ] || [ -z "$toolchain" ]; then
+    echo "package.blood needs a version and a toolchain" >&2
+    exit 1
+fi
+build=$(git rev-list --count HEAD 2>/dev/null || echo 1)
+
 name=BloodBar
 binary=build/bloodbar
 entry=bloodbar.main
@@ -32,12 +40,12 @@ rm -rf "$app" "$icons"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$binary" "$app/Contents/MacOS/bloodbar"
 minos=$(vtool -show-build "$binary" | awk '/minos/ { print $2 }')
-sed "s/MINOS/$minos/;s/com[.]bloodbar[.]app/$identifier/;s/>BloodBar</>$name</" packaging/Info.plist > "$app/Contents/Info.plist"
+sed "s/MINOS/$minos/;s/com[.]bloodbar[.]app/$identifier/;s/>BloodBar</>$name</;s/>VERSION</>$version</;s/>BUILD</>$build</" packaging/Info.plist > "$app/Contents/Info.plist"
 swift packaging/icon.swift "$icons"
 iconutil -c icns "$icons" -o "$app/Contents/Resources/AppIcon.icns"
 # Parts of Blood end up in the app, and its license asks for its notices to travel with them.
 licenses="$app/Contents/Resources/Licenses"
-blood_dir="$HOME/.blood/toolchains/v0.0.27"
+blood_dir="$HOME/.blood/toolchains/v$toolchain"
 mkdir "$licenses"
 cp LICENSE "$licenses/BloodBar.txt"
 cp "$blood_dir/LICENSE" "$licenses/Blood.txt"

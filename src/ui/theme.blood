@@ -7,7 +7,6 @@ const HIGH: f64 = 0.8
 pub fn is_high(cpu: f64) -> bool { cpu >= HIGH }
 
 /// The colors of one glass.
-@derive(Copy)
 pub struct Palette {
     pub kit: ui.tokens.Theme
     /// Laid over the system glass, dense enough to keep text readable.

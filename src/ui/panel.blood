@@ -12,7 +12,6 @@ pub fn size(s: bloodbar.state.State) -> ui.Size {
 }
 
 /// The styles every section shares.
-@derive(Copy)
 struct Look {
     p: bloodbar.theme.Palette
     title: ui.StyleId
@@ -44,15 +43,15 @@ pub fn draw(s: bloodbar.state.State, mut v: ui.View<bloodbar.state.Msg>) {
         p.mark = ui.Color.from_rgb(0x164cdc, 1.0)
         p.tint = ui.Color.from_rgb(if s.glass is .Black { 0x07163a } else { 0xeaf1ff }, if s.glass is .Black { 0.23 } else { 0.29 })
     }
+    let root = v.style(ui.Style { bg: .Some(p.tint), radius: bloodbar.theme.RADIUS, border_w: 1.0, border: .Some(p.edge) })
     let look = Look {
-        p
         title: text_style(mut v, 13.0, ui.FACE_SEMIBOLD, p.text)
         label: text_style(mut v, if modern { 12.0 } else { 11.0 }, if modern { ui.FACE_REGULAR } else { ui.FACE_MONO }, p.soft)
         value: text_style(mut v, 12.0, ui.FACE_SEMIBOLD, p.text)
         text: text_style(mut v, 12.0, ui.FACE_REGULAR, p.text)
         big: text_style(mut v, 34.0, ui.FACE_MEDIUM, p.text)
+        p
     }
-    let root = v.style(ui.Style { bg: .Some(p.tint), radius: bloodbar.theme.RADIUS, border_w: 1.0, border: .Some(p.edge) })
     v.key(ui.KeyIn.Escape, ui.Mods {}, .Close)
     v.stack("panel", ui.Box { h: .Fill, style: root }) { mut v =>
         let page = v.style(ui.Style { fade_enter: true })
@@ -61,7 +60,7 @@ pub fn draw(s: bloodbar.state.State, mut v: ui.View<bloodbar.state.Msg>) {
             .Details => v.col("details", ui.Box { h: .Fill, style: page }) { mut v => frost(s, look, mut v) }
             .Settings => v.col("settings", ui.Box { h: .Fill, style: page }) { mut v => settings(s, look, mut v) }
         }
-        if !modern { corners(size(s), bloodbar.theme.RADIUS, p.mark, mut v) }
+        if !modern { corners(size(s), bloodbar.theme.RADIUS, look.p.mark, mut v) }
     }
 }
 
@@ -236,7 +235,7 @@ fn capacity(mut v: ui.View<bloodbar.state.Msg>, look: Look, key: str, label: str
     }
 }
 
-fn interval(mut v: ui.View<bloodbar.state.Msg>, look: Look, key: str, label: str, short: bool, active: bool) {
+priv fn interval(mut v: ui.View<bloodbar.state.Msg>, look: Look, key: str, label: str, short: bool, active: bool) {
     let style = v.style(ui.Style {
         font: ui.Font.aligned(12.0, ui.FACE_MEDIUM, .Center)
         color: .Some(look.p.text)

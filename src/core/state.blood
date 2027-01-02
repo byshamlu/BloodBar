@@ -50,6 +50,8 @@ pub struct State {
     pub watch: bloodbar.alerts.Watch = bloodbar.alerts.Watch {}
     /// False once macOS hid the item for being too wide with the network column.
     pub network_fits: bool = true
+    /// How many readings in a row the item was hidden while the network column was on.
+    pub network_hidden: u32 = 0
     /// The item stayed hidden without the column, so its width was not the reason.
     pub retry_network: bool = false
     pub ticks: Option<bloodbar.cpu.Ticks> = .None
@@ -114,13 +116,23 @@ pub fn State.up_text(s: State) -> str {
     if s.network is .Some(rate) { "↑ ${bloodbar.format.speed(rate.up)}" } else { "↑ –" }
 }
 
-/// Drops the network column when the item is hidden with it. If the item is still hidden without
-/// it, something else hides it, such as a full-screen app, so the column returns with the item.
+/// Drops the network column when the item stays hidden with it, two readings in a row: a single
+/// hidden reading can happen while the screen sleeps or the menu bar is briefly gone. If the item
+/// is still hidden without the column, something else hides it, such as a full-screen app, so the
+/// column returns with the item.
 pub fn State.fit_network(mut s: State, visible: bool) {
     if !s.menu_bar.network { return }
     if s.network_fits {
-        s.network_fits = visible
-        s.retry_network = false
+        if visible {
+            s.network_hidden = 0
+            s.retry_network = false
+            return
+        }
+        s.network_hidden += 1
+        if s.network_hidden >= 2 {
+            s.network_fits = false
+            s.network_hidden = 0
+        }
     } else if !visible {
         s.retry_network = true
     } else if s.retry_network {
@@ -129,7 +141,9 @@ pub fn State.fit_network(mut s: State, visible: bool) {
     }
 }
 
-fn State.title(s: State, cpu: str, memory: str, down: str, up: str) -> str {
+priv fn State.title(s: State, readings: (str, str), network: (str, str)) -> str {
+    let (cpu, memory) = readings
+    let (down, up) = network
     let lines: Vec<str> = []
     if s.menu_bar.cpu { lines.push("CPU ${cpu}") }
     if s.menu_bar.memory { lines.push("RAM ${memory}") }
@@ -146,14 +160,14 @@ pub fn State.menu_bar_title(s: State) -> str {
     } else {
         ("–", "–")
     }
-    s.title(s.cpu_text(), s.memory_text(), "↓$down", "↑$up")
+    s.title((s.cpu_text(), s.memory_text()), ("↓$down", "↑$up"))
 }
 
 /// The title at its longest, for sizing the menu bar item.
 pub fn State.widest_title(s: State) -> str {
     let full = bloodbar.format.percent(1.0)
     let fast = bloodbar.format.short_speed(888000000.0)
-    s.title(full, full, "↓$fast", "↑$fast")
+    s.title((full.clone(), full), ("↓$fast", "↑$fast"))
 }
 
 /// Average and peak over available samples in the visible CPU window.

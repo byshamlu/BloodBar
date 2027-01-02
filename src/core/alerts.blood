@@ -56,7 +56,7 @@ pub struct Watch {
 
 /// Whether to report this reading. `normal` allows the next report, and lies a little inside the
 /// limit so that a reading wavering around it isn't reported over and over.
-fn first(mut told: bool, over: bool, normal: bool) -> bool {
+priv fn first(mut told: bool, over: bool, normal: bool) -> bool {
     let fire = over && !told
     if over { told = true } else if normal { told = false }
     fire

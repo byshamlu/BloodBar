@@ -67,6 +67,7 @@ fn set_open(mut s: bloodbar.state.State, open: bool) needs { bloodbar.metrics.Me
 fn set_menu_bar(mut s: bloodbar.state.State, m: bloodbar.state.MenuBar) needs { bloodbar.menubar.StatusItem, bloodbar.prefs.Prefs } {
     s.menu_bar = m
     s.network_fits = true
+    s.network_hidden = 0
     bloodbar.prefs.save(m)
     bloodbar.menubar.show_readings(s)
 }
