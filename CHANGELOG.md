@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- GitHub Actions run the checks and build the app on every push; a `v*` tag publishes `BloodBar.zip` and its SHA-256 checksum.
+
 ## 0.2.1 — 2027-01-02
 
 - Built with Blood 0.0.30.

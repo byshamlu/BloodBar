@@ -91,6 +91,8 @@ blood build bloodbar.probe.main -o build/probe && ./build/probe 5
 
 `probe`, ölçümleri terminale yazar ve `iostat` ile `vm_stat` çıktılarıyla karşılaştırmaya yarar.
 
+Her push'ta aynı denetimler ve uygulama derlemesi GitHub Actions'ta çalışır.
+
 ## Lisans
 
 [MIT](LICENSE). Uygulama Blood'un bazı parçalarını da içerir; onların lisans ve bildirimleri `BloodBar.app/Contents/Resources/Licenses` klasöründedir.

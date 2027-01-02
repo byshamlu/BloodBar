@@ -96,6 +96,8 @@ blood build bloodbar.probe.main -o build/probe && ./build/probe 5
 
 `probe` prints the readings in the terminal, so you can compare them with `iostat` and `vm_stat`.
 
+Every push runs the same checks and builds the app in GitHub Actions.
+
 The panel's design prototype is in [`design/prototype.html`](design/prototype.html). Open it in a browser and press `H` to hide its controls.
 
 ## License

@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cache Blood toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.blood/toolchains
+          key: blood-${{ runner.os }}-${{ hashFiles('package.blood') }}
+
+      - name: Install Blood
+        run: |
+          version=$(sed -n 's/^[[:space:]]*toolchain:[[:space:]]*"\([^"]*\)".*/\1/p' package.blood)
+          curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version "$version" --no-default
+          echo "$HOME/.blood/toolchains/v$version" >> "$GITHUB_PATH"
+
+      - name: Check, lint and test
+        run: |
+          blood check
+          blood lint
+          blood test
+
+      - name: Build app
+        run: ./packaging/build.sh
+
+      - name: Build probe
+        run: blood build bloodbar.probe.main -o build/probe

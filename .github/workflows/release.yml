@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cache Blood toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.blood/toolchains
+          key: blood-${{ runner.os }}-${{ hashFiles('package.blood') }}
+
+      - name: Install Blood
+        run: |
+          version=$(sed -n 's/^[[:space:]]*toolchain:[[:space:]]*"\([^"]*\)".*/\1/p' package.blood)
+          curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version "$version" --no-default
+          echo "$HOME/.blood/toolchains/v$version" >> "$GITHUB_PATH"
+
+      - name: Check, lint and test
+        run: |
+          blood check
+          blood lint
+          blood test
+
+      - name: Build and package
+        run: |
+          ./packaging/build.sh
+          ditto -c -k --sequesterRsrc --keepParent build/BloodBar.app build/BloodBar.zip
+          cd build
+          shasum -a 256 BloodBar.zip > BloodBar.zip.sha256
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^[[:space:]]*version:[[:space:]]*"\([^"]*\)".*/\1/p' package.blood)
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" build/BloodBar.zip build/BloodBar.zip.sha256 --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" build/BloodBar.zip build/BloodBar.zip.sha256 \
+              --title "BloodBar $version" --generate-notes
+          fi
